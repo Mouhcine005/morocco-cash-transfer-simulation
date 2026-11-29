@@ -42,7 +42,7 @@ class BudgetAccount:
     unmet_allocation: float      # intended_total - paid_total (scaling + rounding loss)
     budget_utilization: float    # paid_total / annual_budget
     scale_factor: float          # 1.0 when no scaling was needed
-    scaled: bool
+    scaled: bool                 # True only for a material scaling (factor < 1 - 1e-12)
     rule: str
     basis: str = BASIS
 
@@ -94,10 +94,10 @@ def enforce_budget(intended, household_weight, annual_budget: float,
     _validate(t, w, budget)
 
     intended_total = weighted_cost(t, w)
-    if intended_total <= budget:
-        scale, scaled = 1.0, False
-    else:
-        scale, scaled = budget / intended_total, True
+    scale = 1.0 if intended_total <= budget else budget / intended_total
+    # `scaled` flags a material scaling only: when intended == budget up to float rounding
+    # error (e.g. a budget split), a factor like 0.9999999999999999 is applied but not reported.
+    scaled = scale < 1.0 - 1e-12
 
     paid = floor_to_cent(t * scale)
     paid_total = weighted_cost(paid, w)

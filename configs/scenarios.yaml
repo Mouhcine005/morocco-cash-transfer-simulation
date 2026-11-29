@@ -1,0 +1,29 @@
+# Scenario allocation configuration (Person 2). Decisions D9 and D10 are PENDING.
+#
+# status: dev_placeholder = every choice below is a labelled working placeholder so that code can
+# run on mock data. None of it is an approved policy parameter. Never report results produced
+# while status is dev_placeholder or annual_budget_mad is null.
+status: dev_placeholder
+
+# PENDING D9. Hypothetical annual budget in MAD, weighted national basis (Person 1, D15).
+# Intentionally null: do not invent it. Dev runs pass the budget explicitly (code / command line).
+annual_budget_mad: null
+
+# Placeholder mechanics (only these values are implemented):
+allocation_mode: budget_split      # the budget is split among eligible households by the rule's weights
+payment_schedule: equal_monthly    # annual amount paid in 12 equal monthly installments
+overrun_rule: proportional         # common scaling factor if intended cost exceeds the budget
+
+# PENDING D10: formulas, minimums and maximums are not decided. No floors or caps are applied.
+s2:
+  formula: size_proportional       # relative weight = household_size
+s3:
+  formula: total_shortfall         # weight = household_size x max(0, monthly line - equiv_consumption)
+                                   # alternative: per_person_gap (weight = max(0, line - equiv_consumption))
+  zero_gap_households: no_transfer # eligible households at/above the line get nothing (open question Q2)
+
+# Poverty line, MAD per person per YEAR, 2014 prices. Reported by Person 1 (D5, from the HCP page);
+# NOT yet verified by Person 2 (open question Q4). Monthly line = annual / 12.
+poverty_line_annual_mad:
+  urbain: 4667
+  rural: 4312
