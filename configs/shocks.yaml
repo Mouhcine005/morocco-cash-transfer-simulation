@@ -1,0 +1,16 @@
+# Shock process configuration (Person 2). Decision D11 is PENDING.
+#
+# status: dev_placeholder = ARBITRARY values so code can run on mock data.
+# They are NOT estimates and NOT calibrated to any data source.
+# Never report results produced with dev_placeholder values.
+# Change status to "approved" only after the team approves evidence-based values.
+status: dev_placeholder
+distribution: bernoulli_uniform_fraction
+
+# Each household-month: with probability monthly_probability a shock occurs.
+# Its size is a fraction of baseline_consumption drawn Uniform(min, max).
+# Shock (MAD per month) = -(fraction * baseline_consumption), so it is <= 0
+# (sign convention from Person 1, D15; see open question Q1 in docs/model_assumptions.md).
+monthly_probability: 0.10
+size_fraction_min: 0.05
+size_fraction_max: 0.20

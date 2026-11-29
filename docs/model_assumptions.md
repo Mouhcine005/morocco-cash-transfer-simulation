@@ -85,3 +85,4 @@ changes in eligibility during the year, take-up or administrative error, or gene
 ## 7. Change log
 
 - 2026-11-29: file created from the Master Document, the Person 2 Guide and Person 1 commit 34b1e5b.
+- 2026-11-29: shock generator added with a placeholder structure (Bernoulli x Uniform fraction, configs/shocks.yaml, status dev_placeholder). D11 is still pending; no value is an estimate.
