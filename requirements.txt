@@ -1,0 +1,10 @@
+# pandas/numpy/pytest pinned to match Person 1 repo (Python 3.12). Others frozen after first clean install.
+pandas==3.0.6
+numpy==2.5.4
+pytest==9.2.0
+scipy
+mesa
+matplotlib
+plotly
+streamlit
+pyyaml
