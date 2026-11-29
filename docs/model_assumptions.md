@@ -1,0 +1,87 @@
+# Model assumptions and pending-decisions register (Person 2)
+
+Owner: Person 2 (Behavior Simulator, Report/Dashboard). Created: 2026-11-29.
+Contract snapshot used: Person 1 repo, commit `34b1e5b0a363c64f424e157b1502359e7596586a` (see `contracts/SOURCE.md`).
+
+This file separates what is **documented**, what Person 1 has **decided**, what is **pending**, and what is only a
+**development placeholder**. Simulation outputs are conditional on these choices; they are not causal estimates or forecasts.
+
+## 1. Evidence labels
+
+| Label | Meaning |
+|---|---|
+| `[DOC]` | Stated in the Master Project Document or the Person 2 Guide. |
+| `[P1]` | Decided by Person 1 in `contracts/pending_decisions.md` or `contracts/data_dictionary.md`. Revisable at schema alignment (M2). Not independently verified by Person 2 unless stated. |
+| `[PENDING]` | No value exists yet. Needs evidence or team approval. Must not be filled in silently. |
+| `[DEV]` | Placeholder used only so code can run on mock data. Never reported as a result or calibration. |
+| `[OPEN-Q]` | Question raised by Person 2 for Person 1 / the team. |
+
+## 2. Inputs we can rely on (from Person 1, commit 34b1e5b)
+
+| Item | Value / rule | Label |
+|---|---|---|
+| Population source | ENCDM 2014 only (HCP), no IPF, survey weights kept | `[P1]` D1 |
+| `household_weight` | `coef_menage` (households represented). Person-level weight `coef_indiv` is an internal P1 file, not in the contract | `[P1]` D7, D14 |
+| `baseline_consumption` | `DAM / 12`, MAD per month, current 2014 prices | `[P1]` D3, D4 |
+| `equivalence_factor` | household size | `[P1]` D2 |
+| `equiv_consumption` | `baseline_consumption / equivalence_factor`, MAD per person per month | `[P1]` D2 |
+| Poverty line | 4,667 MAD (urban) and 4,312 MAD (rural) per person per year, 2014 MAD; monthly = divide by 12. P1 says it checked the HCP page on 2026-11-23. | `[P1]` D5 (not yet verified by P2) |
+| Eligibility | `eligible_baseline = 1` if HCP "Pauvre" or "Vulnerable"; fixed for all 12 months | `[P1]` D6 |
+| Children | `children_count` = persons under 15 | `[P1]` D8 |
+| Real population size | 15,970 households; weights sum to 7,190,456; 499 Pauvre; 1,998 eligible | `[P1]` (real file is not in this repo) |
+| `poverty_line` column | Not in `population.csv`; compute from `urban_rural` | `[P1]` D14 |
+| `household_id` type | Integer in the real file, string (`H001`) in the mock. Code must accept both | observed in contracts |
+
+## 3. Output convention required by Person 1's analysis (D15, D16, D17)
+
+These are Person 1's requirements for consuming `simulation_results.csv`. They are provisional until aligned with Person 2.
+
+- Grain: one row per household x month x scenario x replication. Unique key: `run_id, scenario_id, month, household_id`. `[P1]`
+- Months are numbered 1 to 12. `[P1]`
+- Amounts (`economic_shock`, `transfer_amount`, `disposable_resources`, `consumption_outcome`) are MAD per month. `[P1]`
+- `economic_shock` is zero or negative in the mock and described as "negative or zero". `[P1]` -> see Q1
+- `disposable_resources = baseline_consumption + economic_shock + transfer_amount`. `[P1]`
+- `equiv_consumption_outcome = consumption_outcome / equivalence_factor` (MAD per person per month). `[P1]`
+- Same shocks in S0-S3 within a replication. `[DOC]` and `[P1]`
+- Budget must be enforced on the **weighted** cost (`household_weight` x transfers), not the raw sample sum. `[P1]`
+- Transfers are rounded to the cent; the budget check tolerates up to half a cent per monthly transfer. `[P1]`
+- A "recipient" is a household with `transfer_amount > 0` in at least one month. `[P1]` D16
+- Welfare per scenario is the mean of the 12 monthly equivalised consumption values, compared with the monthly line; costs are cumulated over 12 months. `[P1]` D17
+
+## 4. Pending decisions owned by Person 2 (no values yet)
+
+| ID (P1 register) | Decision | Status |
+|---|---|---|
+| D9 | Common annual budget amount (in MAD, national weighted basis) | `[PENDING]` |
+| D9 | Payment schedule (monthly installments, other) | `[PENDING]` |
+| D9 | Overrun rule (proportional scaling or prioritisation) | `[PENDING]` |
+| D10 | S1 equal transfer: how the amount is derived from the budget | `[PENDING]` |
+| D10 | S2 household-size formula, minimum, maximum | `[PENDING]` |
+| D10 | S3 poverty-gap formula, floor, cap, treatment of households at or above the line | `[PENDING]` |
+| D11 | Shock distribution, frequency, size, correlation across households and months | `[PENDING]` |
+| D11 | Consumption-response rule (how disposable resources become consumption) | `[PENDING]` |
+| D13 | Number of replications; sensitivity ranges for transfer, shock and response parameters | `[PENDING]` |
+| A3 | Payment timing within the month; shock timing relative to payment | `[PENDING]` |
+
+Rule: until a decision is approved, code reads these from `configs/*.yaml` and every value in those files must carry
+`status: dev_placeholder` or `status: approved`. Reported runs must contain no `dev_placeholder` values.
+A transfer is never assumed to pass through one-for-one into consumption `[DOC]`.
+
+## 5. Open questions for Person 1 / the team
+
+1. **Q1, shock sign.** D15 describes shocks as zero or negative. That excludes positive income shocks. Confirm this is intended, or agree how positive shocks should appear.
+2. **Q2, S3 and the Vulnerable group.** Eligibility includes Vulnerable households, whose consumption lies above the poverty line (HCP band: 1 to 1.5 times the line). A poverty-gap formula gives them a gap of zero. D10 must say whether they receive S3 transfers (and how) or are eligible but paid nothing.
+3. **Q3, budget scale.** The budget is on a national weighted basis (D15). The real file represents 7,190,456 households; the mock has 20. The mock needs a separately scaled budget. Who sets the scale for mock runs?
+4. **Q4, poverty line verification.** P1 reports the HCP lines. P2 will re-check the HCP source before S3 is implemented.
+5. **Q5, separate repos.** The Master Document (section 11) assumes branches. We use separate repos with vendored contracts. Agree a re-sync rule (re-download at each milestone, update `SOURCE.md`).
+6. **Q6, Python version.** P1 tested on Python 3.12; P2 uses 3.14.3 with the same pandas, numpy and pytest pins. Check that outputs are identical across versions at integration.
+
+## 6. Model boundaries (draft, to be confirmed against the final design)
+
+Required by Master section 6. Draft wording, to be checked once the behaviour rule exists:
+the model does not represent labour-supply or migration responses, price effects, government budget feedback,
+changes in eligibility during the year, take-up or administrative error, or general-equilibrium effects.
+
+## 7. Change log
+
+- 2026-11-29: file created from the Master Document, the Person 2 Guide and Person 1 commit 34b1e5b.
