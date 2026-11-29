@@ -86,3 +86,4 @@ changes in eligibility during the year, take-up or administrative error, or gene
 
 - 2026-11-29: file created from the Master Document, the Person 2 Guide and Person 1 commit 34b1e5b.
 - 2026-11-29: shock generator added with a placeholder structure (Bernoulli x Uniform fraction, configs/shocks.yaml, status dev_placeholder). D11 is still pending; no value is an estimate.
+- 2026-11-29: budget.py added (A10): weighted national budget basis, proportional scaling as a placeholder overrun rule, transfers rounded down to the cent. D9 (budget amount, schedule, overrun rule) is still pending; prioritisation is not implemented.
