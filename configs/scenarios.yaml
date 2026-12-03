@@ -9,8 +9,13 @@ status: dev_placeholder
 # Intentionally null: do not invent it. Dev runs pass the budget explicitly (code / command line).
 annual_budget_mad: null
 
+# DEV ONLY: grid of budgets expressed as a fraction of weighted annual consumption (Person 1's
+# suggestion, so that the mock and the real file use the same mechanism). These are NOT proposals
+# for the real budget level, which remains a team decision (D9).
+budget_dev_fractions_of_consumption: [0.001, 0.005, 0.01]
+
 # Placeholder mechanics (only these values are implemented):
-allocation_mode: budget_split      # the budget is split among eligible households by the rule's weights
+allocation_mode: budget_split      # S1 and S2: the budget is split among targeted households by weights
 payment_schedule: equal_monthly    # annual amount paid in 12 equal monthly installments
 overrun_rule: proportional         # common scaling factor if intended cost exceeds the budget
 
@@ -18,9 +23,12 @@ overrun_rule: proportional         # common scaling factor if intended cost exce
 s2:
   formula: size_proportional       # relative weight = household_size
 s3:
-  formula: total_shortfall         # weight = household_size x max(0, monthly line - equiv_consumption)
-                                   # alternative: per_person_gap (weight = max(0, line - equiv_consumption))
-  zero_gap_households: no_transfer # eligible households at/above the line get nothing (open question Q2)
+  mode: gap_closure                # gap_closure: transfer = gap_multiple x household shortfall, scaled down
+                                   #   only if over budget; unused budget is recorded.
+                                   # budget_split: the whole budget is split in proportion to the gap.
+  gap_multiple: 1.0                # 1.0 = close the baseline gap exactly (HCP poverty-gap definition)
+  formula: total_shortfall         # used only in budget_split mode: total_shortfall or per_person_gap
+  zero_gap_households: no_transfer # households at/above the line get nothing (Person 1 position on Q2)
 
 # Poverty line, MAD per person per YEAR, 2014 prices. Reported by Person 1 (D5, from the HCP page);
 # Verified by Person 2 on hcp.ma, 2026-12-03 (Q4). Monthly line = annual / 12.
