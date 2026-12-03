@@ -23,7 +23,7 @@ s3:
   zero_gap_households: no_transfer # eligible households at/above the line get nothing (open question Q2)
 
 # Poverty line, MAD per person per YEAR, 2014 prices. Reported by Person 1 (D5, from the HCP page);
-# NOT yet verified by Person 2 (open question Q4). Monthly line = annual / 12.
+# Verified by Person 2 on hcp.ma, 2026-12-03 (Q4). Monthly line = annual / 12.
 poverty_line_annual_mad:
   urbain: 4667
   rural: 4312

@@ -11,3 +11,7 @@ Files copied unchanged. Read-only: never edit them here. Propose changes to Pers
 - pending_decisions.md (from docs/): Person 1 decision register, snapshot only, may be outdated
 
 Re-sync: download again from a newer commit, then update the commit and date above.
+
+Update 2026-12-03: re-synced from p1_livrables_pour_P2.zip (state of 2026-11-29, AFTER commit 34b1e5b). Exact commit: pending from Person 1.
+Changed: data_dictionary.md (shock sign not imposed; consumption floor at 0), pending_decisions.md (answers Q1-Q6). Added: methodology.md, data_sources.md, REPONSES_P1.md, README_P1_to_P2.md, tools/p1/ (validator).
+Mock CSVs unchanged in content. Real population.csv is in data/processed/ (git-ignored): 15970 rows, weights 7190456, 1998 eligible.
