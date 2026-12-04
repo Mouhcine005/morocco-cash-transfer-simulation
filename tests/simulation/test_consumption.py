@@ -14,6 +14,7 @@ from src.simulation.consumption import (
     assert_reportable,
     compute_outcomes,
     consumption_outcome,
+    consumption_scalar,
     disposable_resources,
     load_consumption_config,
     resolve_share,
@@ -180,3 +181,16 @@ def test_compute_outcomes_requires_explicit_share_while_pending(df, cfg):
     z = np.zeros((12, len(df)))
     with pytest.raises(ConsumptionShareNotSetError):
         compute_outcomes(df, z, z, cfg)
+
+
+def test_scalar_rule_equals_vectorized_rule():
+    """The Mesa agents use consumption_scalar: it must give exactly the vectorized result."""
+    rng = np.random.default_rng(3)
+    b = rng.uniform(300, 4000, 25)
+    shocks = rng.uniform(-4000, 800, (12, 25))
+    transfers = rng.uniform(0, 300, (12, 25)) * rng.integers(0, 2, (12, 25))
+    for share in (0.0, 0.5, 0.75, 1.0):
+        vec = consumption_outcome(b, shocks, transfers, share)
+        sca = np.array([[consumption_scalar(b[i], shocks[m, i], transfers[m, i], share)
+                         for i in range(25)] for m in range(12)])
+        assert np.array_equal(vec, sca)

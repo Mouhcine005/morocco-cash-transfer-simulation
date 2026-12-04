@@ -117,6 +117,13 @@ def disposable_resources(baseline, shocks, transfers) -> np.ndarray:
     return b[None, :] + s + t
 
 
+def consumption_scalar(baseline: float, shock: float, transfer: float, share: float) -> float:
+    """Same rule for ONE household-month (used by the Mesa household agents). No validation:
+    the caller validates once (see compute_outcomes / the model). A test checks it equals
+    consumption_outcome on random inputs."""
+    return max(0.0, baseline + shock + share * transfer)
+
+
 def consumption_outcome(baseline, shocks, transfers, share: float) -> np.ndarray:
     """max(0, baseline + shock + share * transfer), shape (n_months, n_households)."""
     b, s, t = _prepare(baseline, shocks, transfers)
