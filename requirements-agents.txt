@@ -1,0 +1,8 @@
+# Agent layer (Steps 13-14). Install after requirements.txt:  pip install -r requirements-agents.txt
+# Versions below are the ones that installed cleanly on Python 3.14 (Windows) on 2026-12-05.
+# mcp stays on 1.x like the course MCP TP (FastMCP).
+mcp<2
+langgraph==1.2.25
+langchain-mcp-adapters==0.3.2
+langchain-google-genai==4.5.4
+python-dotenv
