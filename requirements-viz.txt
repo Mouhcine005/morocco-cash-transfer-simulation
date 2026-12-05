@@ -1,0 +1,5 @@
+# Extras for the Mesa viewer (Step 12). Install after requirements.txt:  pip install -r requirements-viz.txt
+solara
+altair
+matplotlib
+networkx
