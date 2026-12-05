@@ -7,7 +7,8 @@ from langchain_core.messages import HumanMessage, ToolMessage
 
 from src.agent_tools import core
 from src.agent_tools.core import ToolContext
-from src.agents.simulateur import build_simulateur_graph, initial_state, summarize_registry
+from src.agents.simulateur import (SYSTEM_PROMPT, build_simulateur_graph, initial_state, parse_registry,
+                                   summarize_registry)
 from src.agents.tools import build_local_tools
 from tests.agents.fakes import ScriptedChatModel, call, say
 
@@ -121,3 +122,44 @@ def test_mcp_tools_end_to_end_with_scripted_model(tmp_path):
     assert state["status"] == "complete" and state["validated"] == ["run_0001"]
     ledger = (tmp_path / "runs" / "registry.jsonl").read_text(encoding="utf-8").strip().splitlines()
     assert json.loads(ledger[0])["status"] == "ok"
+
+
+ENTRY = {"label": "run_0001", "status": "ok", "mode": "dev", "params": {"seed": 1}}
+
+
+@pytest.mark.parametrize("raw", [
+    [ENTRY],                                                                   # in-process list
+    [{"type": "text", "text": json.dumps(ENTRY)}],                             # MCP: one block per element
+    [{"type": "text", "text": json.dumps([ENTRY])}],                           # MCP: one block with the list
+    json.dumps([ENTRY]),                                                       # plain JSON string
+    ENTRY,                                                                     # a single dict
+])
+def test_parse_registry_accepts_every_shape_list_runs_can_come_back_in(raw):
+    assert [e["label"] for e in parse_registry(raw)] == ["run_0001"]
+
+
+@pytest.mark.parametrize("raw", [[], "", "not json", None, 5, [{"type": "text", "text": "nope"}]])
+def test_parse_registry_returns_empty_for_nothing_usable(raw):
+    assert parse_registry(raw) == []
+
+
+def test_memory_node_works_over_real_mcp_with_a_non_empty_registry(tmp_path):
+    """Regression: the first real Gemini run showed 'could not read the run registry (KeyError: label)'."""
+    from src.agents.tools import load_mcp_tools
+    runs_dir = tmp_path / "runs"
+    core.run_scenario(ToolContext(root=runs_dir, population_path=MOCK), **OK_ARGS)      # a previous session
+    env = {"CASH_SIM_RUNS_DIR": str(runs_dir), "CASH_SIM_POPULATION": MOCK}
+
+    async def go():
+        llm = ScriptedChatModel(script=[say("I see the previous run.")])
+        graph = build_simulateur_graph(llm, await load_mcp_tools(env))
+        await graph.ainvoke(initial_state("status?"), {"recursion_limit": 60})
+        return llm.seen[0]
+
+    seen = asyncio.run(go())
+    memory = [m for m in seen if isinstance(m, HumanMessage) and "MEMORY" in m.content]
+    assert memory and "run_0001" in memory[0].content and "could not read" not in memory[0].content
+
+
+def test_prompt_forbids_substituting_a_refused_user_value():
+    assert "ne le remplace" in SYSTEM_PROMPT and "mode='report'" in SYSTEM_PROMPT

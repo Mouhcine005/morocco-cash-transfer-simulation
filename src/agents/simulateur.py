@@ -24,8 +24,12 @@ from src.agent_tools.core import SIMULATEUR_PROMPT
 
 SYSTEM_PROMPT = SIMULATEUR_PROMPT + (
     " Règles de session : (1) tout run que tu crées doit être validé avec validate_output avant ta réponse "
-    "finale ; (2) si un outil refuse un appel, lis le message d'erreur et corrige les arguments ; "
-    "(3) ne lance jamais mode='report' ; (4) conclus par un court résumé qui cite les labels de run."
+    "finale ; (2) si un outil refuse un argument que l'utilisateur a demandé explicitement, ne le remplace "
+    "PAS par une autre valeur : ne lance rien d'autre, explique le refus et la plage autorisée, et demande "
+    "à l'utilisateur. Tu ne corriges que les arguments que tu as choisis toi-même ; (3) ne lance jamais "
+    "mode='report' ; (4) si l'utilisateur ne donne pas un paramètre, reprends celui du dernier run du "
+    "registre si possible et dis clairement quelles valeurs tu as choisies toi-même ; (5) conclus par un "
+    "court résumé qui cite les labels de run."
 )
 
 
@@ -59,6 +63,26 @@ def _json(content):
         return None
 
 
+def parse_registry(raw) -> list[dict]:
+    """Registry entries from whatever list_runs returned: a real list (in-process tools) or a list of MCP
+    text blocks (FastMCP sends one block per list element, or one block holding the whole JSON list)."""
+    if isinstance(raw, str):
+        raw = _json(raw)
+    if isinstance(raw, dict):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return []
+    out: list[dict] = []
+    for item in raw:
+        if isinstance(item, dict) and item.get("type") == "text" and "text" in item:
+            item = _json(item["text"])
+        if isinstance(item, list):
+            out.extend(x for x in item if isinstance(x, dict) and "label" in x)
+        elif isinstance(item, dict) and "label" in item:
+            out.append(item)
+    return out
+
+
 def summarize_registry(entries: list[dict], limit: int = 10) -> str:
     if not entries:
         return "MEMORY (run registry): empty, no run has been recorded yet."
@@ -82,8 +106,7 @@ def build_simulateur_graph(llm, tools, *, max_steps: int = 12, max_gate_retries:
             return {"messages": [HumanMessage(content="MEMORY: list_runs is not available.")]}
         try:
             raw = await tool.ainvoke({})
-            data = raw if isinstance(raw, list) else _json(raw)
-            text = summarize_registry(data if isinstance(data, list) else [])
+            text = summarize_registry(parse_registry(raw))
         except Exception as err:           # memory failure must not stop the session, but must be visible
             text = f"MEMORY: could not read the run registry ({type(err).__name__}: {err})."
         return {"messages": [HumanMessage(content=text)]}

@@ -33,16 +33,23 @@ def _text(content) -> str:
 
 async def main() -> None:
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")   # never overrides variables already set
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # accents survive pipes on Windows
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", help="what the agent should do, in plain language")
     ap.add_argument("--population", default=None)
     ap.add_argument("--max-steps", type=int, default=12)
+    ap.add_argument("--transcript", default=None, help="also write everything printed to this UTF-8 file")
     args = ap.parse_args()
+    lines: list[str] = []
+
+    def emit(text: str = "") -> None:
+        print(text)
+        lines.append(text)
 
     env = {"CASH_SIM_POPULATION": args.population} if args.population else None
     llm = make_llm()
     tools = await load_mcp_tools(env)
-    print("Tools discovered over MCP:", [t.name for t in tools])
+    emit(f"Tools discovered over MCP: {[t.name for t in tools]}")
     graph = build_simulateur_graph(llm, tools, max_steps=args.max_steps, checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": str(uuid.uuid4())}, "recursion_limit": 80}
 
@@ -53,15 +60,18 @@ async def main() -> None:
                 kind = type(m).__name__
                 if getattr(m, "tool_calls", None):
                     for c in m.tool_calls:
-                        print(f"[{node}] model asks: {c['name']}({c['args']})")
+                        emit(f"[{node}] model asks: {c['name']}({c['args']})")
                 elif kind == "ToolMessage":
-                    print(f"[{node}] {m.name} -> {_text(m.content)[:300]}")
+                    emit(f"[{node}] {m.name} -> {_text(m.content)}")
                 else:
-                    print(f"[{node}] {kind}: {_text(m.content)[:500]}")
+                    emit(f"[{node}] {kind}: {_text(m.content)}")
             if node in ("gate", "bookkeep") and delta:
                 final = {**(final or {}), **{k: v for k, v in delta.items() if k != "messages"}}
-    print("\nSession:", final)
-    print("DEV RUNS: placeholder parameters, these numbers are not results.")
+    emit(f"\nSession: {final}")
+    emit("DEV RUNS: placeholder parameters, these numbers are not results.")
+    if args.transcript:
+        Path(args.transcript).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.transcript).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
