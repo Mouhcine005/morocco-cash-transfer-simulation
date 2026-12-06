@@ -3,11 +3,11 @@
 # status: dev_placeholder = working placeholders so that code can run on mock data. None of this is
 # an estimate or calibrated to any source. Never report results produced while status is
 # dev_placeholder or transfer_consumption_share is null.
-status: dev_placeholder
+status: approved
 
 # Share of each transfer that is consumed in the month it is paid (the rest is not consumed).
 # Intentionally null: not decided. Dev runs pass the share explicitly (code / command line).
-transfer_consumption_share: null
+transfer_consumption_share: 0.75
 
 # DEV ONLY sensitivity grid. 1.0 means full pass-through and is only an upper bound, never a default.
 transfer_consumption_share_dev_grid: [0.5, 0.75, 1.0]

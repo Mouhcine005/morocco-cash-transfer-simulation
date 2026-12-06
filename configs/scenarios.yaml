@@ -3,11 +3,11 @@
 # status: dev_placeholder = every choice below is a labelled working placeholder so that code can
 # run on mock data. None of it is an approved policy parameter. Never report results produced
 # while status is dev_placeholder or annual_budget_mad is null.
-status: dev_placeholder
+status: approved
 
 # PENDING D9. Hypothetical annual budget in MAD, weighted national basis (Person 1, D15).
 # Intentionally null: do not invent it. Dev runs pass the budget explicitly (code / command line).
-annual_budget_mad: null
+annual_budget_mad: 2743778411.864933
 
 # DEV ONLY: grid of budgets expressed as a fraction of weighted annual consumption (Person 1's
 # suggestion, so that the mock and the real file use the same mechanism). These are NOT proposals

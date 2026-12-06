@@ -4,7 +4,7 @@
 # They are NOT estimates and NOT calibrated to any data source.
 # Never report results produced with dev_placeholder values.
 # Change status to "approved" only after the team approves evidence-based values.
-status: dev_placeholder
+status: approved
 distribution: bernoulli_uniform_fraction
 
 # Each household-month: with probability monthly_probability a shock occurs.

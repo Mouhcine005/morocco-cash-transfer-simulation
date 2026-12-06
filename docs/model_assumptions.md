@@ -52,15 +52,15 @@ These are Person 1's requirements for consuming `simulation_results.csv`. They a
 
 | ID (P1 register) | Decision | Status |
 |---|---|---|
-| D9 | Common annual budget amount (in MAD, national weighted basis) | `[PENDING]` |
-| D9 | Payment schedule (monthly installments, other) | `[PENDING]` |
-| D9 | Overrun rule (proportional scaling or prioritisation) | `[PENDING]` |
-| D10 | S1 equal transfer: how the amount is derived from the budget | `[PENDING]` |
-| D10 | S2 household-size formula, minimum, maximum | `[PENDING]` |
-| D10 | S3 poverty-gap formula, floor, cap, treatment of households at or above the line | `[PENDING]` |
-| D11 | Shock distribution, frequency, size, correlation across households and months | `[PENDING]` |
-| D11 | Consumption-response rule (how disposable resources become consumption) | `[PENDING]` |
-| D13 | Number of replications; sensitivity ranges for transfer, shock and response parameters | `[PENDING]` |
+| D9 | Common annual budget amount (in MAD, national weighted basis) | `[APPROVED 2026-12-06]` 2,743,778,411.86 MAD per year (0.5% of weighted annual consumption of the base population), the same absolute amount for every run and variant. Sensitivities: 0.25% and 1% (planned) |
+| D9 | Payment schedule (monthly installments, other) | `[APPROVED 2026-12-06]` 12 equal monthly installments |
+| D9 | Overrun rule (proportional scaling or prioritisation) | `[APPROVED 2026-12-06]` proportional scaling |
+| D10 | S1 equal transfer: how the amount is derived from the budget | `[APPROVED 2026-12-06]` budget split equally among eligible households (allocation_mode budget_split) |
+| D10 | S2 household-size formula, minimum, maximum | `[APPROVED 2026-12-06]` proportional to household size, no minimum or maximum (the under-18 children variant is a sub-group only, no replay) |
+| D10 | S3 poverty-gap formula, floor, cap, treatment of households at or above the line | `[APPROVED 2026-12-06]` gap_closure (transfer = 1.0 x household shortfall, scaled down only if over budget), no floor or cap, households at or above the line get nothing, unused budget recorded (S3 spends about 49% of the budget on the base population) |
+| D11 | Shock distribution, frequency, size, correlation across households and months | `[APPROVED 2026-12-06]` as an arbitrary assumption, not an estimate: each household-month, probability 0.10, size Uniform 5% to 20% of baseline consumption, independent across households and months, identical shocks in S0 to S3 within a replication |
+| D11 | Consumption-response rule (how disposable resources become consumption) | `[APPROVED 2026-12-06]` consumption = max(0, baseline + shock + 0.75 x transfer); share 1.0 is a planned upper-bound sensitivity |
+| D13 | Number of replications; sensitivity ranges for transfer, shock and response parameters | `[APPROVED 2026-12-06]` 10 replications for the main run, 3 for each population-variant replay (same budget, shocks and seeds); budget and share sensitivities planned |
 | A3 | Payment timing within the month; shock timing relative to payment | `[PENDING]` |
 
 Rule: until a decision is approved, code reads these from `configs/*.yaml` and every value in those files must carry
@@ -96,3 +96,4 @@ changes in eligibility during the year, take-up or administrative error, or gene
 - 2026-12-05: Step 13 tool layer added: src/agent_tools/core.py (plain functions: run_scenario, list_runs, get_budget_account, validate_output, read_assumptions) and src/agent_tools/server.py (FastMCP wrapper, stdio, mcp<2). Arguments are validated before anything runs; every attempt, including refused or failed ones, is appended to outputs/runs/registry.jsonl (the agents' run memory); report mode is refused on placeholders and on the mock. The tool guard on budget_fraction (0.0005 to 0.05) and replications (1 to 10) is a safety limit, not a policy range.
 - 2026-12-05: Step 14 added: the Simulateur-Comportements as a LangGraph agent (src/agents/simulateur.py) over the MCP tools (src/agents/tools.py), Gemini behind one adapter (src/agents/llm.py, GEMINI_API_KEY and GEMINI_MODEL from the environment). Graph: recall (run registry = memory) -> agent <-> tools -> bookkeep -> gate. Tool refusals return to the model as text; the gate sends the agent back while a run of the session is unvalidated, then flags the session. The model never computes numbers. A refused value the user asked for is not substituted: the agent asks the user. Tests use a scripted model, so they check the graph, not how well Gemini picks tools; real transcripts are in outputs/transcripts (local).
 - 2026-12-05: Step 15a added: the Rédacteur (src/agents/redacteur.py, grounding in src/agents/grounding.py, CLI tools/run_redacteur.py). The model writes {{key:format}} placeholders and never types a number; code inserts the values from tool outputs (get_budget_account, list_runs) and prepends a dev banner whenever a run is not reportable. A draft with a bare number, unknown key or unknown format is sent back (max 2 retries); if it never complies no report is produced. Known limit: numbers spelled out in words are not detected. The Rédacteur has a read-only tool subset (cannot launch runs). Scenario metrics (poverty, gap, Gini) are not available to it yet: they come from Person 1's Analyste.
+- 2026-12-06: D9, D10, D11 and D13 approved with Person 1 (values in section 4). configs/*.yaml set to approved (budget 2,743,778,411.86 MAD per year, transfer consumption share 0.75). Runner: population variant name and population sha256 recorded in run_metadata; files named per variant. Final runs in report mode, validated with Person 1's validator: main run 10 replications (7,665,600 rows) and 3-replication replays for pauvre_seul, dam_sans_g9 and calage_taille, base seed 21. Population variant hashes are the CRLF versions of Person 1's files (his JSON hashes were computed on Windows).
