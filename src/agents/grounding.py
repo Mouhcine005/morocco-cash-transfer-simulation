@@ -10,6 +10,8 @@ Fact keys (built from tool outputs, never from the model):
   diag.<label>.<run_id>.<scenario>.<field>     numeric fields of its diagnostics
   run.<label>.<param>                          numeric parameters from sim_list_runs (budget_fraction, share, ...)
   meta.<label>.reportable                      "true" / "false"
+  impact.<label>.<scenario>.<indicator>        Person 1's indicators per scenario (ana_compute_metrics, relayed by the orchestrator)
+  analysis.<label>.person_basis                text: how the person weighting basis was obtained
 
 KNOWN LIMIT: numbers spelled out in words ("three million") are not detected. The check catches digits.
 """
@@ -74,6 +76,19 @@ def build_facts(messages) -> dict:
             for k, v in (d.get("diagnostics") or {}).items():
                 if _numeric(v):
                     facts[f"diag.{base}.{k}"] = v
+        elif m.name == "ana_compute_metrics":      # Person 1's analysis, relayed by the orchestrator (run_label added by code)
+            d = _content_json(m.content)
+            if not isinstance(d, dict) or not d.get("run_label"):
+                continue
+            label = d["run_label"]
+            for sc, metrics in (d.get("summary_by_scenario") or {}).items():
+                for k, v in (metrics or {}).items():
+                    if _numeric(v):
+                        facts[f"impact.{label}.{sc}.{k}"] = v
+            facts[f"analysis.{label}.person_basis"] = str(d.get("person_basis", ""))
+            status = (d.get("run_status") or {}).get("status")
+            if status:
+                facts[f"meta.{label}.reportable"] = "true" if status == "reportable" else "false"
     return facts
 
 
