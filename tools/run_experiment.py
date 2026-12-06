@@ -33,6 +33,8 @@ def main() -> None:
     ap.add_argument("--share", type=float, help="DEV: share of each transfer consumed")
     ap.add_argument("--target", choices=["eligible", "pauvre_only"], default="eligible")
     ap.add_argument("--out-dir", default="outputs/dev")
+    ap.add_argument("--variant", choices=["pauvre_seul", "dam_sans_g9", "calage_taille", "enfants_18"],
+                    help="name of the population variant used (recorded in run_metadata, added to the file names)")
     args = ap.parse_args()
 
     if args.budget is not None and args.budget_fraction is not None:
@@ -51,6 +53,7 @@ def main() -> None:
         pop, scn, shk, con, n_replications=args.replications, base_seed=args.base_seed, mode=args.mode,
         annual_budget=budget, share=args.share, target=args.target, out_dir=args.out_dir,
         population_path=args.population, extra_metadata=extra or None,
+        population_variant=args.variant,
     )
     md = res.metadata
     print(f"mode={md['mode']} reportable={md['reportable']} rows={md['output']['n_rows']}")

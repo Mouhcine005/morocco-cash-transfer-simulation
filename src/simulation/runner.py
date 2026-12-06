@@ -123,6 +123,7 @@ def run_experiment(
     keep_results: bool | None = None,
     population_path: str | Path | None = None,
     extra_metadata: dict | None = None,
+    population_variant: str | None = None,
 ) -> ExperimentResult:
     """Run all scenarios for every replication and (optionally) write the two output files.
 
@@ -156,6 +157,8 @@ def run_experiment(
     if keep_results is None:
         keep_results = out_dir is None
     suffix = "" if mode == "report" else "_dev"
+    if population_variant:
+        suffix = f"_{population_variant}{suffix}"
     results_path = metadata_path = None
     if out_dir is not None:
         out_dir = Path(out_dir)
@@ -232,6 +235,7 @@ def run_experiment(
             else _sha256(Path(population_path)),
             "n_households": int(len(pop)),
             "sum_household_weight": float(pop["household_weight"].sum()),
+            "variant": population_variant or "base",
         },
         "validation": {
             "validator": "tools/p1/validate_simulation_results.py",
