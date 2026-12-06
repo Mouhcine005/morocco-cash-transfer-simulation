@@ -1,10 +1,10 @@
 """Simulateur-Comportements agent (Step 14): a LangGraph graph around a language model and the MCP tools.
 
 Graph:   START -> recall -> agent <-> tools -> bookkeep -> agent ... -> gate -> END
-  recall    : MEMORY. Reads the run registry (list_runs) and tells the agent what already exists.
+  recall    : MEMORY. Reads the run registry (sim_list_runs) and tells the agent what already exists.
   agent     : the model decides which tool to call next (or that it is done).
   tools     : executes the tool calls. Refusals/errors come back to the model as text (feedback loop 1).
-  bookkeep  : deterministic bookkeeping of which runs were created and which passed validate_output.
+  bookkeep  : deterministic bookkeeping of which runs were created and which passed sim_validate_output.
   gate      : FEEDBACK LOOP 2. The agent may not finish while a run of this session is unvalidated:
               it is sent back (up to max_gate_retries), then the session ends flagged "unvalidated".
 Guardrails in code, not in the prompt: step limit, tool-side argument validation (src/agent_tools/core.py),
@@ -23,7 +23,7 @@ from langgraph.prebuilt import ToolNode
 from src.agent_tools.core import SIMULATEUR_PROMPT
 
 SYSTEM_PROMPT = SIMULATEUR_PROMPT + (
-    " Règles de session : (1) tout run que tu crées doit être validé avec validate_output avant ta réponse "
+    " Règles de session : (1) tout run que tu crées doit être validé avec sim_validate_output avant ta réponse "
     "finale ; (2) si un outil refuse un argument que l'utilisateur a demandé explicitement, ne le remplace "
     "PAS par une autre valeur : ne lance rien d'autre, explique le refus et la plage autorisée, et demande "
     "à l'utilisateur. Tu ne corriges que les arguments que tu as choisis toi-même ; (3) ne lance jamais "
@@ -64,7 +64,7 @@ def _json(content):
 
 
 def parse_registry(raw) -> list[dict]:
-    """Registry entries from whatever list_runs returned: a real list (in-process tools) or a list of MCP
+    """Registry entries from whatever sim_list_runs returned: a real list (in-process tools) or a list of MCP
     text blocks (FastMCP sends one block per list element, or one block holding the whole JSON list)."""
     if isinstance(raw, str):
         raw = _json(raw)
@@ -101,9 +101,9 @@ def build_simulateur_graph(llm, tools, *, max_steps: int = 12, max_gate_retries:
     llm_with_tools = llm.bind_tools(tools)
 
     async def recall(state: SimState) -> dict:
-        tool = by_name.get("list_runs")
+        tool = by_name.get("sim_list_runs")
         if tool is None:
-            return {"messages": [HumanMessage(content="MEMORY: list_runs is not available.")]}
+            return {"messages": [HumanMessage(content="MEMORY: sim_list_runs is not available.")]}
         try:
             raw = await tool.ainvoke({})
             text = summarize_registry(parse_registry(raw))
@@ -131,9 +131,9 @@ def build_simulateur_graph(llm, tools, *, max_steps: int = 12, max_gate_retries:
             data = _json(m.content)
             if not isinstance(data, dict):
                 continue
-            if m.name == "run_scenario" and data.get("status") == "ok" and data.get("label"):
+            if m.name == "sim_run_scenario" and data.get("status") == "ok" and data.get("label"):
                 created.append(data["label"])
-            if m.name == "validate_output" and data.get("passed") is True and data.get("label"):
+            if m.name == "sim_validate_output" and data.get("passed") is True and data.get("label"):
                 validated.append(data["label"])
         return {"runs_created": list(dict.fromkeys(created)), "validated": list(dict.fromkeys(validated))}
 
@@ -144,7 +144,7 @@ def build_simulateur_graph(llm, tools, *, max_steps: int = 12, max_gate_retries:
         if state["gate_retries"] < max_gate_retries:
             return {"status": "gate_retry", "gate_retries": state["gate_retries"] + 1,
                     "messages": [HumanMessage(content=(
-                        f"Not finished: {pending} not validated yet. Call validate_output for each of them "
+                        f"Not finished: {pending} not validated yet. Call sim_validate_output for each of them "
                         "(and fix the cause if validation fails) before giving your final answer."))]}
         return {"status": f"unvalidated: {pending}"}
 

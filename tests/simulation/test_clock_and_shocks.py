@@ -124,11 +124,16 @@ def test_invalid_config_rejected(kwargs):
         ShockConfig(**kwargs).validate()
 
 
-def test_repo_config_loads_and_is_placeholder():
+def test_repo_config_is_approved_with_decided_values():
     cfg = load_shock_config(CONFIG)
-    assert cfg.status == "dev_placeholder"
+    assert cfg.status == "approved"                                                  # D11 (assumption, not an estimate)
+    assert (cfg.monthly_probability, cfg.size_fraction_min, cfg.size_fraction_max) == (0.1, 0.05, 0.2)
+    assert_reportable(cfg)
+
+
+def test_placeholder_shock_config_is_not_reportable():
     with pytest.raises(PlaceholderParameterError):
-        assert_reportable(cfg)
+        assert_reportable(ShockConfig("dev_placeholder", 0.1, 0.05, 0.2))
 
 
 def test_approved_config_is_reportable():

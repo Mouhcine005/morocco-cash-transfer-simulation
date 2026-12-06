@@ -42,7 +42,8 @@ def df():
 
 @pytest.fixture
 def cfg():
-    return load_scenario_config(CONFIG)
+    """Pre-approval placeholder state (budget pending); the repo file itself is approved since 2026-12-06."""
+    return replace(load_scenario_config(CONFIG), status="dev_placeholder", annual_budget_mad=None)
 
 
 @pytest.fixture
@@ -57,12 +58,17 @@ def recipients_amounts(result):
 
 
 # ---- config ----
-def test_repo_config_is_placeholder_with_pending_budget(cfg):
-    assert cfg.status == "dev_placeholder"
-    assert cfg.annual_budget_mad is None           # D9 pending: not invented
-    assert cfg.poverty_line_annual_mad == {"urbain": 4667.0, "rural": 4312.0}
-    assert cfg.s3_mode == "gap_closure" and cfg.s3_gap_multiple == 1.0
-    assert cfg.budget_dev_fractions == (0.001, 0.005, 0.01)
+def test_repo_config_is_approved_with_decided_budget():
+    repo = load_scenario_config(CONFIG)
+    assert repo.status == "approved" and repo.annual_budget_mad == 2743778411.864933   # D9
+    assert repo.poverty_line_annual_mad == {"urbain": 4667.0, "rural": 4312.0}
+    assert repo.s3_mode == "gap_closure" and repo.s3_gap_multiple == 1.0               # D10
+    assert repo.budget_dev_fractions == (0.001, 0.005, 0.01)
+    assert_reportable(repo)
+
+
+def test_placeholder_state_is_not_reportable(cfg):
+    assert cfg.status == "dev_placeholder" and cfg.annual_budget_mad is None
     with pytest.raises(PlaceholderParameterError):
         assert_reportable(cfg)
 

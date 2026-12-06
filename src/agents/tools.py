@@ -33,24 +33,25 @@ async def load_mcp_tools(env: dict | None = None) -> list:
 
 
 def build_local_tools(ctx: core.ToolContext) -> list[StructuredTool]:
-    def run_scenario(budget_fraction: float, share: float, replications: int, base_seed: int,
-                     target: str = "eligible", mode: str = "dev") -> dict:
+    def sim_run_scenario(budget_fraction: float, share: float, replications: int, base_seed: int,
+                         target: str = "eligible", mode: str = "dev",
+                         population_variant: str | None = None) -> dict:
         """Run scenarios S0-S3 with matched shocks and record the run. budget_fraction: annual budget as a
         fraction of weighted annual consumption (DEV placeholder). share: share of each transfer consumed
         in [0,1] (DEV placeholder). replications: 1..10. target: 'eligible' or 'pauvre_only'. mode: 'dev' or
         'report' (refused unless parameters are approved). Returns the run label (e.g. run_0001)."""
-        return core.run_scenario(ctx, budget_fraction, share, replications, base_seed, target, mode)
+        return core.run_scenario(ctx, budget_fraction, share, replications, base_seed, target, mode, population_variant)
 
-    def list_runs() -> list:
+    def sim_list_runs() -> list:
         """List every recorded run attempt (label, mode, parameters, status, errors): the run registry."""
         return core.list_runs(ctx)
 
-    def get_budget_account(label: str, scenario_id: str, run_id: str = "R1") -> dict:
+    def sim_get_budget_account(label: str, scenario_id: str, run_id: str = "R1") -> dict:
         """Budget accounting for one scenario (S0-S3) of one replication (R1, R2, ...) of a run label."""
         return core.get_budget_account(ctx, label, scenario_id, run_id)
 
-    def validate_output(label: str) -> dict:
+    def sim_validate_output(label: str) -> dict:
         """Re-check a run's saved simulation_results file with Person 1's validator. Returns passed true/false."""
         return core.validate_output(ctx, label)
 
-    return [StructuredTool.from_function(f) for f in (run_scenario, list_runs, get_budget_account, validate_output)]
+    return [StructuredTool.from_function(f) for f in (sim_run_scenario, sim_list_runs, sim_get_budget_account, sim_validate_output)]

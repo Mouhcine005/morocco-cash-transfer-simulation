@@ -30,7 +30,8 @@ SCENARIOS = Path("configs/scenarios.yaml")
 
 @pytest.fixture
 def cfg():
-    return load_consumption_config(CONFIG)
+    """Pre-approval placeholder state (share pending); the repo file itself is approved since 2026-12-06."""
+    return replace(load_consumption_config(CONFIG), status="dev_placeholder", transfer_consumption_share=None)
 
 
 @pytest.fixture
@@ -117,10 +118,15 @@ def test_bad_arrays_rejected():
 
 
 # ---- config ----
-def test_repo_config_is_placeholder_with_pending_share(cfg):
-    assert cfg.status == "dev_placeholder"
-    assert cfg.transfer_consumption_share is None
-    assert cfg.dev_grid == (0.5, 0.75, 1.0)
+def test_repo_config_is_approved_with_decided_share():
+    repo = load_consumption_config(CONFIG)
+    assert repo.status == "approved" and repo.transfer_consumption_share == 0.75   # D11
+    assert repo.dev_grid == (0.5, 0.75, 1.0)
+    assert_reportable(repo)
+
+
+def test_placeholder_state_is_not_reportable(cfg):
+    assert cfg.status == "dev_placeholder" and cfg.transfer_consumption_share is None
     with pytest.raises(PlaceholderParameterError):
         assert_reportable(cfg)
 

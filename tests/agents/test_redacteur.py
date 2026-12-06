@@ -31,7 +31,7 @@ def _run(llm, ctx, **kw):
 
 GOOD = ("# Rapport sur run_0001\nPour R1, S3 utilise {{budget.run_0001.R1.S3.budget_utilization:pct1}} du budget "
         "annuel de {{budget.run_0001.R1.S3.annual_budget:num0}} MAD (voir D9).")
-TOOLS = [call("list_runs", {}, "a"), call("get_budget_account", {"label": "run_0001", "scenario_id": "S3"}, "b")]
+TOOLS = [call("sim_list_runs", {}, "a"), call("sim_get_budget_account", {"label": "run_0001", "scenario_id": "S3"}, "b")]
 
 
 # ---------------------------------------------------------------- grounding functions
@@ -102,8 +102,8 @@ def test_report_without_calling_tools_is_refused(ctx):
 
 def test_redacteur_cannot_launch_runs(ctx):
     before = len(core.list_runs(ctx))
-    llm = ScriptedChatModel(script=[call("run_scenario", OK_ARGS, "x")] + TOOLS + [say(GOOD)])
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", OK_ARGS, "x")] + TOOLS + [say(GOOD)])
     state = _run(llm, ctx)
-    first = [m for m in state["messages"] if isinstance(m, ToolMessage) and m.name == "run_scenario"][0]
+    first = [m for m in state["messages"] if isinstance(m, ToolMessage) and m.name == "sim_run_scenario"][0]
     assert first.status == "error" and len(core.list_runs(ctx)) == before
     assert state["status"] == "complete"

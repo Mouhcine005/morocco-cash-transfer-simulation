@@ -25,12 +25,16 @@ SHOCKS = ShockConfig("dev_placeholder", 0.3, 0.1, 0.4)
 
 @pytest.fixture
 def scn():
-    return load_scenario_config("configs/scenarios.yaml")
+    """Pre-approval placeholder state; the repo config itself is approved since 2026-12-06."""
+    from dataclasses import replace
+    return replace(load_scenario_config("configs/scenarios.yaml"), status="dev_placeholder", annual_budget_mad=None)
 
 
 @pytest.fixture
 def con():
-    return load_consumption_config("configs/consumption.yaml")
+    from dataclasses import replace
+    return replace(load_consumption_config("configs/consumption.yaml"), status="dev_placeholder",
+                   transfer_consumption_share=None)
 
 
 @pytest.fixture

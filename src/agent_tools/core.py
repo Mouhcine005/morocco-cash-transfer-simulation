@@ -30,6 +30,8 @@ from src.simulation.shocks import load_shock_config
 REAL_POPULATION = "data/processed/population.csv"
 MOCK_POPULATION = "data/mock/population_mock.csv"
 MAX_REPLICATIONS_PER_CALL = 10
+POPULATION_VARIANTS = ("pauvre_seul", "dam_sans_g9", "enfants_18", "calage_taille")
+SENSITIVITY_DIR = "data/processed/sensitivity"
 BUDGET_FRACTION_RANGE = (0.0005, 0.05)      # tool guard for dev runs, NOT a policy range
 _LABEL = re.compile(r"^run_\d{4}$")
 
@@ -51,6 +53,7 @@ class ToolContext:
     root: Path = field(default_factory=lambda: Path(os.environ.get("CASH_SIM_RUNS_DIR", "outputs/runs")))
     population_path: str | None = None       # None: env CASH_SIM_POPULATION, else real file, else mock
     assumptions_path: Path = Path("docs/model_assumptions.md")
+    config_dir: str = "configs"              # tests point this at placeholder copies of the configs
 
     @property
     def registry(self) -> Path:
@@ -99,7 +102,8 @@ def _entry(ctx: ToolContext, label: str) -> dict:
 
 # ---------------------------------------------------------------- tools
 def run_scenario(ctx: ToolContext, budget_fraction: float, share: float, replications: int,
-                 base_seed: int, target: str = "eligible", mode: str = "dev") -> dict:
+                 base_seed: int, target: str = "eligible", mode: str = "dev",
+                 population_variant: str | None = None) -> dict:
     """Run S0-S3 for `replications` replications (matched shocks) and record the run in the ledger."""
     if mode not in ("dev", "report"):
         raise ToolError("mode must be 'dev' or 'report'")
@@ -117,29 +121,37 @@ def run_scenario(ctx: ToolContext, budget_fraction: float, share: float, replica
             or not lo <= budget_fraction <= hi:
         raise ToolError(f"budget_fraction must be in [{lo}, {hi}] (dev guard, not a policy range)")
 
-    pop_path = ctx.resolve_population()
+    if population_variant is not None and population_variant not in POPULATION_VARIANTS:
+        raise ToolError(f"population_variant must be one of {POPULATION_VARIANTS} or omitted (base population)")
+    if population_variant is None:
+        pop_path = ctx.resolve_population()
+    else:
+        pop_path = f"{SENSITIVITY_DIR}/population_{population_variant}.csv"
+        if not Path(pop_path).exists():
+            raise ToolError(f"population file for variant {population_variant!r} not found: {pop_path}")
     if mode == "report" and pop_path == MOCK_POPULATION:
         raise ToolError("report mode is refused on the mock population")
     label = _next_label(ctx)
     base = {"label": label, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "mode": mode, "population_path": pop_path,
+            "mode": mode, "population_path": pop_path, "population_variant": population_variant or "base",
             "params": {"budget_fraction": budget_fraction, "share": share, "replications": replications,
                        "base_seed": base_seed, "target": target}}
     try:
         pop = load_population(pop_path)
-        scn = load_scenario_config("configs/scenarios.yaml")
-        shk = load_shock_config("configs/shocks.yaml")
-        con = load_consumption_config("configs/consumption.yaml")
+        scn = load_scenario_config(f"{ctx.config_dir}/scenarios.yaml")
+        shk = load_shock_config(f"{ctx.config_dir}/shocks.yaml")
+        con = load_consumption_config(f"{ctx.config_dir}/consumption.yaml")
         out_dir = ctx.root / label
         if mode == "report":
             # report mode takes everything from the approved configs; fractions/shares are not accepted
             res = run_experiment(pop, scn, shk, con, n_replications=replications, base_seed=base_seed,
-                                 mode="report", target=target, out_dir=out_dir, population_path=pop_path)
+                                 mode="report", target=target, out_dir=out_dir, population_path=pop_path,
+                                 population_variant=population_variant)
         else:
             res = run_experiment(
                 pop, scn, shk, con, n_replications=replications, base_seed=base_seed, mode="dev",
                 annual_budget=annual_budget_from_fraction(pop, budget_fraction), share=share,
-                target=target, out_dir=out_dir, population_path=pop_path,
+                target=target, out_dir=out_dir, population_path=pop_path, population_variant=population_variant,
                 extra_metadata={"budget_fraction_of_weighted_annual_consumption": budget_fraction,
                                 "run_label": label})
     except Exception as err:   # refusals and failures are remembered too (feedback for the agents)

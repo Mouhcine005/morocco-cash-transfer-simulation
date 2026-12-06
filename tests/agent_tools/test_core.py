@@ -7,6 +7,7 @@ import pytest
 
 from src.agent_tools import core
 from src.agent_tools.core import ToolContext, ToolError
+from tests.placeholder_configs import write_placeholder_configs
 
 MOCK = "data/mock/population_mock.csv"
 
@@ -67,7 +68,8 @@ def test_report_mode_refused_on_placeholders_and_mock_and_recorded(ctx):
         _run(ctx, mode="report")
     real_like = ToolContext(root=ctx.root, population_path=MOCK)
     # same population but pretend it is not the mock path: placeholders must still refuse
-    other = ToolContext(root=ctx.root, population_path="./" + MOCK)
+    other = ToolContext(root=ctx.root, population_path="./" + MOCK,
+                       config_dir=write_placeholder_configs(ctx.root.parent / "cfgs"))
     with pytest.raises(ToolError, match="not reportable|placeholder|approved"):
         core.run_scenario(other, 0.01, 0.75, 1, 1, mode="report")
     runs = core.list_runs(other)
@@ -76,7 +78,8 @@ def test_report_mode_refused_on_placeholders_and_mock_and_recorded(ctx):
 
 
 def test_failed_runs_stay_in_registry_and_cannot_be_queried(ctx):
-    other = ToolContext(root=ctx.root, population_path="./" + MOCK)
+    other = ToolContext(root=ctx.root, population_path="./" + MOCK,
+                       config_dir=write_placeholder_configs(ctx.root.parent / "cfgs"))
     with pytest.raises(ToolError):
         core.run_scenario(other, 0.01, 0.75, 1, 1, mode="report")
     label = core.list_runs(other)[0]["label"]
@@ -120,7 +123,7 @@ def test_mcp_server_exposes_tools_resource_prompt(monkeypatch, ctx):
     from src.agent_tools import server
     monkeypatch.setattr(server, "CTX", ctx)
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
-    assert names == {"run_scenario", "list_runs", "get_budget_account", "validate_output"}
+    assert names == {"sim_run_scenario", "sim_list_runs", "sim_get_budget_account", "sim_validate_output"}
     assert [str(r.uri) for r in asyncio.run(server.mcp.list_resources())] == ["docs://model_assumptions"]
     assert [p.name for p in asyncio.run(server.mcp.list_prompts())] == ["simulateur_instructions"]
 
@@ -129,9 +132,42 @@ def test_mcp_call_tool_roundtrip_and_error_text(monkeypatch, ctx):
     pytest.importorskip("mcp")
     from src.agent_tools import server
     monkeypatch.setattr(server, "CTX", ctx)
-    out = asyncio.run(server.mcp.call_tool("run_scenario", {
+    out = asyncio.run(server.mcp.call_tool("sim_run_scenario", {
         "budget_fraction": 0.01, "share": 0.75, "replications": 1, "base_seed": 3}))
     assert "run_0001" in str(out)
     with pytest.raises(Exception, match="replications"):
-        asyncio.run(server.mcp.call_tool("run_scenario", {
+        asyncio.run(server.mcp.call_tool("sim_run_scenario", {
             "budget_fraction": 0.01, "share": 0.75, "replications": 99, "base_seed": 3}))
+
+
+# ------------------------------------------------------------- population variants (Person 1 sensitivities)
+def test_unknown_population_variant_is_refused(ctx):
+    with pytest.raises(ToolError, match="population_variant"):
+        _run(ctx, population_variant="inventee")
+    assert core.list_runs(ctx) == []             # refused before anything is recorded or run
+
+
+def test_missing_variant_file_is_refused(ctx, tmp_path, monkeypatch):
+    monkeypatch.setattr(core, "SENSITIVITY_DIR", str(tmp_path / "none"))
+    with pytest.raises(ToolError, match="not found"):
+        _run(ctx, population_variant="pauvre_seul")
+
+
+def test_variant_run_records_variant_and_file_names(ctx, tmp_path, monkeypatch):
+    import shutil
+    sens = tmp_path / "sens"
+    sens.mkdir()
+    shutil.copy(MOCK, sens / "population_pauvre_seul.csv")
+    monkeypatch.setattr(core, "SENSITIVITY_DIR", str(sens))
+    res = _run(ctx, population_variant="pauvre_seul")
+    entry = core.list_runs(ctx)[0]
+    assert entry["population_variant"] == "pauvre_seul"
+    assert Path(res["results_path"]).name == "simulation_results_pauvre_seul_dev.csv"
+    meta = json.loads(Path(res["metadata_path"]).read_text(encoding="utf-8"))
+    assert meta["population"]["variant"] == "pauvre_seul"
+    assert core.validate_output(ctx, res["label"])["passed"] is True
+
+
+def test_default_run_records_base_variant(ctx):
+    _run(ctx)
+    assert core.list_runs(ctx)[0]["population_variant"] == "base"

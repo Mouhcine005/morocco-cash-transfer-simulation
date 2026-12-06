@@ -6,9 +6,9 @@ format, or (c) still contains a bare number. Digits that belong to identifiers (
 year 2014, list numbering) are allowed.
 
 Fact keys (built from tool outputs, never from the model):
-  budget.<label>.<run_id>.<scenario>.<field>   numeric fields of get_budget_account's budget_account
+  budget.<label>.<run_id>.<scenario>.<field>   numeric fields of sim_get_budget_account's budget_account
   diag.<label>.<run_id>.<scenario>.<field>     numeric fields of its diagnostics
-  run.<label>.<param>                          numeric parameters from list_runs (budget_fraction, share, ...)
+  run.<label>.<param>                          numeric parameters from sim_list_runs (budget_fraction, share, ...)
   meta.<label>.reportable                      "true" / "false"
 
 KNOWN LIMIT: numbers spelled out in words ("three million") are not detected. The check catches digits.
@@ -57,12 +57,12 @@ def build_facts(messages) -> dict:
     for m in messages:
         if not isinstance(m, ToolMessage) or m.status == "error":
             continue
-        if m.name == "list_runs":
+        if m.name == "sim_list_runs":
             for e in parse_registry(m.content):
                 for k, v in (e.get("params") or {}).items():
                     if _numeric(v):
                         facts[f"run.{e['label']}.{k}"] = v
-        elif m.name == "get_budget_account":
+        elif m.name == "sim_get_budget_account":
             d = _content_json(m.content)
             if not isinstance(d, dict) or "label" not in d:
                 continue
@@ -81,7 +81,7 @@ def check_report(text: str, facts: dict) -> list[str]:
     """Problems that make a draft unacceptable (empty list = grounded)."""
     problems: list[str] = []
     if not facts:
-        return ["no tool output to ground the report on: call list_runs / get_budget_account first"]
+        return ["no tool output to ground the report on: call sim_list_runs / sim_get_budget_account first"]
     for key, fmt in PLACEHOLDER.findall(text):
         if key not in facts:
             near = [k for k in facts if k.split(".")[-1] == key.split(".")[-1]][:4]

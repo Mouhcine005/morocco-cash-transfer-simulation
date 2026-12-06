@@ -1,7 +1,7 @@
 """Rédacteur agent (Step 15a): writes a short report whose numbers all come from tool outputs.
 
 Graph:  START -> recall -> agent <-> tools -> agent ... -> check -> END
-  agent  : the model reads tools (list_runs, get_budget_account) and writes a draft with {{key:fmt}} placeholders.
+  agent  : the model reads tools (sim_list_runs, sim_get_budget_account) and writes a draft with {{key:fmt}} placeholders.
   check  : FEEDBACK LOOP. grounding.check_report refuses drafts with bare numbers, unknown keys or formats;
            the problems go back to the model (up to max_retries). If it never complies, NO report is produced.
   render : done in code (grounding.render_report): the numbers and the dev banner are inserted by code.
@@ -19,15 +19,15 @@ from langgraph.prebuilt import ToolNode
 from src.agents.grounding import FORMATS, build_facts, check_report, render_report
 from src.agents.simulateur import _json, parse_registry, summarize_registry
 
-REDACTEUR_TOOLS = {"list_runs", "get_budget_account"}
+REDACTEUR_TOOLS = {"sim_list_runs", "sim_get_budget_account"}
 
 SYSTEM_PROMPT = (
     "Tu es le Rédacteur. Tu rédiges en français un court rapport sur les runs demandés, en t'appuyant "
-    "UNIQUEMENT sur les sorties des outils list_runs et get_budget_account (appelle-les d'abord ; tu ne peux "
+    "UNIQUEMENT sur les sorties des outils sim_list_runs et sim_get_budget_account (appelle-les d'abord ; tu ne peux "
     "pas lancer de run). RÈGLE ABSOLUE : tu n'écris jamais un chiffre toi-même. Chaque valeur chiffrée est un "
     "marqueur {{clé:format}} que le code remplacera. Clés : budget.<label>.<run_id>.<scénario>.<champ> "
     "(champs de budget_account), diag.<label>.<run_id>.<scénario>.<champ> (diagnostics), "
-    "run.<label>.<paramètre> (paramètres de list_runs). Formats : " + ", ".join(sorted(FORMATS)) + ". "
+    "run.<label>.<paramètre> (paramètres de sim_list_runs). Formats : " + ", ".join(sorted(FORMATS)) + ". "
     "Exemple : « S3 utilise {{budget.run_0001.R1.S3.budget_utilization:pct1}} du budget. » Seuls les "
     "identifiants (run_0001, R1, S3, D9) peuvent contenir des chiffres. Ne présente jamais un run de "
     "développement comme un résultat. Pas de causalité ni de prévision : décris ce que les outils montrent. "
@@ -56,9 +56,9 @@ def build_redacteur_graph(llm, tools, *, max_steps: int = 12, max_retries: int =
     llm_with_tools = llm.bind_tools(allowed)
 
     async def recall(state: RedState) -> dict:
-        tool = by_name.get("list_runs")
+        tool = by_name.get("sim_list_runs")
         try:
-            text = summarize_registry(parse_registry(await tool.ainvoke({}))) if tool else "MEMORY: list_runs unavailable."
+            text = summarize_registry(parse_registry(await tool.ainvoke({}))) if tool else "MEMORY: sim_list_runs unavailable."
         except Exception as err:
             text = f"MEMORY: could not read the run registry ({type(err).__name__}: {err})."
         return {"messages": [HumanMessage(content=text)]}

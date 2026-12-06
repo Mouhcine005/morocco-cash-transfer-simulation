@@ -16,18 +16,18 @@ async def main() -> None:
             await s.initialize()
             print("tools:", [t.name for t in (await s.list_tools()).tools])
             print("resources:", [str(r.uri) for r in (await s.list_resources()).resources])
-            res = await s.call_tool("run_scenario", {"budget_fraction": 0.005, "share": 0.75,
+            res = await s.call_tool("sim_run_scenario", {"budget_fraction": 0.005, "share": 0.75,
                                                      "replications": 1, "base_seed": 21})
-            print("run_scenario ->", res.content[0].text[:300])
+            print("sim_run_scenario ->", res.content[0].text[:300])
             label = json.loads(res.content[0].text)["label"]
-            acc = await s.call_tool("get_budget_account", {"label": label, "scenario_id": "S3"})
+            acc = await s.call_tool("sim_get_budget_account", {"label": label, "scenario_id": "S3"})
             print("S3 account ->", acc.content[0].text[:300])
-            print("validate ->", (await s.call_tool("validate_output", {"label": label})).content[0].text)
-            bad = await s.call_tool("run_scenario", {"budget_fraction": 0.005, "share": 0.75,
+            print("validate ->", (await s.call_tool("sim_validate_output", {"label": label})).content[0].text)
+            bad = await s.call_tool("sim_run_scenario", {"budget_fraction": 0.005, "share": 0.75,
                                                      "replications": 99, "base_seed": 1})
             print("bad call isError:", bad.isError, "|", bad.content[0].text[:200])
-            print("runs:", len(json.loads((await s.call_tool("list_runs", {})).content[0].text)) if False else
-                  (await s.call_tool("list_runs", {})).content[0].text[:120])
+            print("runs:", len(json.loads((await s.call_tool("sim_list_runs", {})).content[0].text)) if False else
+                  (await s.call_tool("sim_list_runs", {})).content[0].text[:120])
 
 
 asyncio.run(main())

@@ -22,32 +22,36 @@ def log(msg: str) -> None:
 
 
 @mcp.tool()
-def run_scenario(budget_fraction: float, share: float, replications: int, base_seed: int,
-                 target: str = "eligible", mode: str = "dev") -> dict:
+def sim_run_scenario(budget_fraction: float, share: float, replications: int, base_seed: int,
+                     target: str = "eligible", mode: str = "dev",
+                     population_variant: str | None = None) -> dict:
     """Run scenarios S0-S3 with matched shocks and record the run. budget_fraction: annual budget as a
     fraction of weighted annual consumption (DEV placeholder, e.g. 0.005). share: share of each transfer
     consumed in [0,1] (DEV placeholder). replications: 1..10. target: 'eligible' or 'pauvre_only'.
     mode 'dev' (placeholders, output is NOT a result) or 'report' (refused unless parameters are approved).
+    In report mode budget and share come from the approved configs (the values passed here are ignored).
+    population_variant: omit for the base population, or one of pauvre_seul, dam_sans_g9, enfants_18,
+    calage_taille (Person 1 sensitivity populations).
     Returns the run label (e.g. run_0001) and file paths."""
-    log(f"run_scenario({budget_fraction}, {share}, {replications}, {base_seed}, {target}, {mode})")
-    return core.run_scenario(CTX, budget_fraction, share, replications, base_seed, target, mode)
+    log(f"sim_run_scenario({budget_fraction}, {share}, {replications}, {base_seed}, {target}, {mode}, {population_variant})")
+    return core.run_scenario(CTX, budget_fraction, share, replications, base_seed, target, mode, population_variant)
 
 
 @mcp.tool()
-def list_runs() -> list:
+def sim_list_runs() -> list:
     """List every recorded run attempt (label, mode, parameters, status, errors). This is the run registry."""
     return core.list_runs(CTX)
 
 
 @mcp.tool()
-def get_budget_account(label: str, scenario_id: str, run_id: str = "R1") -> dict:
+def sim_get_budget_account(label: str, scenario_id: str, run_id: str = "R1") -> dict:
     """Budget accounting for one scenario (S0-S3) of one replication (R1, R2, ...) of a run label:
     intended and paid cost, utilisation, whether it was scaled down, recipients."""
     return core.get_budget_account(CTX, label, scenario_id, run_id)
 
 
 @mcp.tool()
-def validate_output(label: str) -> dict:
+def sim_validate_output(label: str) -> dict:
     """Re-check a run's saved simulation_results file with Person 1's validator. Returns passed true/false
     and the problems found."""
     return core.validate_output(CTX, label)

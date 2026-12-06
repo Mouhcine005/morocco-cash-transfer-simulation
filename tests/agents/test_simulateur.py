@@ -11,6 +11,7 @@ from src.agents.simulateur import (SYSTEM_PROMPT, build_simulateur_graph, initia
                                    summarize_registry)
 from src.agents.tools import build_local_tools
 from tests.agents.fakes import ScriptedChatModel, call, say
+from tests.placeholder_configs import write_placeholder_configs
 
 MOCK = "data/mock/population_mock.csv"
 OK_ARGS = {"budget_fraction": 0.01, "share": 0.75, "replications": 1, "base_seed": 5}
@@ -31,8 +32,8 @@ def _tool_msgs(state, name):
 
 
 def test_happy_path_run_validate_finish(ctx):
-    llm = ScriptedChatModel(script=[call("run_scenario", OK_ARGS, "c1"),
-                                    call("validate_output", {"label": "run_0001"}, "c2"),
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", OK_ARGS, "c1"),
+                                    call("sim_validate_output", {"label": "run_0001"}, "c2"),
                                     say("Done: run_0001 validated.")])
     state = _run(llm, ctx)
     assert state["status"] == "complete"
@@ -42,9 +43,9 @@ def test_happy_path_run_validate_finish(ctx):
 
 
 def test_gate_sends_agent_back_when_run_is_not_validated(ctx):
-    llm = ScriptedChatModel(script=[call("run_scenario", OK_ARGS, "c1"),
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", OK_ARGS, "c1"),
                                     say("All good!"),                                   # tries to finish early
-                                    call("validate_output", {"label": "run_0001"}, "c2"),
+                                    call("sim_validate_output", {"label": "run_0001"}, "c2"),
                                     say("Now validated.")])
     state = _run(llm, ctx)
     assert state["status"] == "complete" and state["gate_retries"] == 1
@@ -53,7 +54,7 @@ def test_gate_sends_agent_back_when_run_is_not_validated(ctx):
 
 
 def test_gate_gives_up_after_max_retries_and_flags_status(ctx):
-    llm = ScriptedChatModel(script=[call("run_scenario", OK_ARGS, "c1"), say("done"), say("done"), say("done")])
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", OK_ARGS, "c1"), say("done"), say("done"), say("done")])
     state = _run(llm, ctx, max_gate_retries=2)
     assert state["status"].startswith("unvalidated") and "run_0001" in state["status"]
     assert state["gate_retries"] == 2
@@ -61,12 +62,12 @@ def test_gate_gives_up_after_max_retries_and_flags_status(ctx):
 
 def test_tool_refusal_comes_back_as_text_and_agent_can_correct(ctx):
     bad = {**OK_ARGS, "replications": 99}
-    llm = ScriptedChatModel(script=[call("run_scenario", bad, "c1"),
-                                    call("run_scenario", OK_ARGS, "c2"),
-                                    call("validate_output", {"label": "run_0001"}, "c3"),
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", bad, "c1"),
+                                    call("sim_run_scenario", OK_ARGS, "c2"),
+                                    call("sim_validate_output", {"label": "run_0001"}, "c3"),
                                     say("Corrected and validated.")])
     state = _run(llm, ctx)
-    first = _tool_msgs(state, "run_scenario")[0]
+    first = _tool_msgs(state, "sim_run_scenario")[0]
     assert first.status == "error" and "replications must be" in first.content
     assert state["status"] == "complete" and state["validated"] == ["run_0001"]
     # the failed attempt (refused before running) left nothing in the registry
@@ -75,8 +76,9 @@ def test_tool_refusal_comes_back_as_text_and_agent_can_correct(ctx):
 
 def test_failed_run_needs_no_validation(ctx):
     # report mode on a non-mock path with placeholder configs: refused and recorded as failed
-    other = ToolContext(root=ctx.root, population_path="./" + MOCK)
-    llm = ScriptedChatModel(script=[call("run_scenario", {**OK_ARGS, "mode": "report"}, "c1"),
+    other = ToolContext(root=ctx.root, population_path="./" + MOCK,
+                       config_dir=write_placeholder_configs(ctx.root.parent / "cfgs"))
+    llm = ScriptedChatModel(script=[call("sim_run_scenario", {**OK_ARGS, "mode": "report"}, "c1"),
                                     say("The report run was refused; nothing to validate.")])
     state = _run(llm, other)
     assert state["status"] == "complete" and state["runs_created"] == []
@@ -93,7 +95,7 @@ def test_memory_node_tells_the_agent_about_previous_runs(ctx):
 
 
 def test_step_limit_stops_a_looping_agent(ctx):
-    llm = ScriptedChatModel(script=[call("list_runs", {}, f"c{i}") for i in range(10)])
+    llm = ScriptedChatModel(script=[call("sim_list_runs", {}, f"c{i}") for i in range(10)])
     state = _run(llm, ctx, max_steps=3)
     assert state["status"] == "step_limit" and state["steps"] == 3
 
@@ -111,9 +113,9 @@ def test_mcp_tools_end_to_end_with_scripted_model(tmp_path):
 
     async def go():
         tools = await load_mcp_tools(env)
-        assert {t.name for t in tools} == {"run_scenario", "list_runs", "get_budget_account", "validate_output"}
-        llm = ScriptedChatModel(script=[call("run_scenario", OK_ARGS, "c1"),
-                                        call("validate_output", {"label": "run_0001"}, "c2"),
+        assert {t.name for t in tools} == {"sim_run_scenario", "sim_list_runs", "sim_get_budget_account", "sim_validate_output"}
+        llm = ScriptedChatModel(script=[call("sim_run_scenario", OK_ARGS, "c1"),
+                                        call("sim_validate_output", {"label": "run_0001"}, "c2"),
                                         say("ok")])
         graph = build_simulateur_graph(llm, tools)
         return await graph.ainvoke(initial_state("go"), {"recursion_limit": 60})
