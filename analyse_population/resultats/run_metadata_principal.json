@@ -1,0 +1,1079 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-06T12:45:55+00:00",
+  "mode": "report",
+  "reportable": true,
+  "warning": null,
+  "scenarios": [
+    "S0",
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "target": "eligible",
+  "n_months": 12,
+  "n_replications": 10,
+  "base_seed": 21,
+  "replication_seeds": {
+    "R1": 2366939832,
+    "R2": 3480159904,
+    "R3": 4132896666,
+    "R4": 1300839701,
+    "R5": 639997817,
+    "R6": 4098440102,
+    "R7": 3238928210,
+    "R8": 697608376,
+    "R9": 3860956909,
+    "R10": 2513427392
+  },
+  "annual_budget_mad": 2743778411.864933,
+  "budget_basis": "weighted_national_MAD_per_year",
+  "transfer_consumption_share": 0.75,
+  "configs": {
+    "scenarios": {
+      "status": "approved",
+      "annual_budget_mad": 2743778411.864933,
+      "poverty_line_annual_mad": {
+        "urbain": 4667.0,
+        "rural": 4312.0
+      },
+      "allocation_mode": "budget_split",
+      "payment_schedule": "equal_monthly",
+      "overrun_rule": "proportional",
+      "s2_formula": "size_proportional",
+      "s3_mode": "gap_closure",
+      "s3_gap_multiple": 1.0,
+      "s3_formula": "total_shortfall",
+      "s3_zero_gap": "no_transfer",
+      "budget_dev_fractions": [
+        0.001,
+        0.005,
+        0.01
+      ]
+    },
+    "shocks": {
+      "status": "approved",
+      "monthly_probability": 0.1,
+      "size_fraction_min": 0.05,
+      "size_fraction_max": 0.2,
+      "distribution": "bernoulli_uniform_fraction"
+    },
+    "consumption": {
+      "status": "approved",
+      "transfer_consumption_share": 0.75,
+      "dev_grid": [
+        0.5,
+        0.75,
+        1.0
+      ]
+    }
+  },
+  "shock_rounding": "shocks rounded to the cent before the model runs; same array in every scenario of a replication",
+  "population": {
+    "path": "data/processed/population.csv",
+    "sha256": "7433a42e6fa115e005c451634245507a0409e4c5ed4bdac3d7b37decd3640bee",
+    "n_households": 15970,
+    "sum_household_weight": 7190456.0,
+    "variant": "base"
+  },
+  "validation": {
+    "validator": "tools/p1/validate_simulation_results.py",
+    "passed_for_every_replication": true
+  },
+  "output": {
+    "simulation_results": "outputs\\final\\simulation_results.csv",
+    "n_rows": 7665600,
+    "columns": [
+      "run_id",
+      "scenario_id",
+      "seed",
+      "month",
+      "household_id",
+      "household_weight",
+      "economic_shock",
+      "transfer_amount",
+      "disposable_resources",
+      "consumption_outcome",
+      "equiv_consumption_outcome",
+      "eligible_baseline"
+    ]
+  },
+  "runs": {
+    "R1": {
+      "seed": 2366939832,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R2": {
+      "seed": 3480159904,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R3": {
+      "seed": 4132896666,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R4": {
+      "seed": 1300839701,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R5": {
+      "seed": 639997817,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R6": {
+      "seed": 4098440102,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R7": {
+      "seed": 3238928210,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R8": {
+      "seed": 697608376,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R9": {
+      "seed": 3860956909,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    },
+    "R10": {
+      "seed": 2513427392,
+      "n_rows": 766560,
+      "scenarios": {
+        "S0": {
+          "budget_account": null,
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 0,
+            "n_eligible_without_transfer": 1998,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 0.0
+          }
+        },
+        "S1": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743762550.759999,
+            "paid_total_sample": 6258455.2799999975,
+            "unmet_allocation": 15861.104933738708,
+            "budget_utilization": 0.9999942192471281,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 15861.104934215546
+          }
+        },
+        "S2": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 2743778411.8649325,
+            "paid_total": 2743741946.88,
+            "paid_total_sample": 6246973.44,
+            "unmet_allocation": 36464.98493242264,
+            "budget_utilization": 0.9999867099381002,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 1998,
+            "n_eligible_without_transfer": 0,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 875941.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 36464.984932899475
+          }
+        },
+        "S3": {
+          "budget_account": {
+            "annual_budget": 2743778411.864933,
+            "intended_total": 1339631717.9059997,
+            "paid_total": 1339623367.92,
+            "paid_total_sample": 3054173.16,
+            "unmet_allocation": 8349.985999584198,
+            "budget_utilization": 0.48824036304355367,
+            "scale_factor": 1.0,
+            "scaled": false,
+            "rule": "proportional",
+            "basis": "weighted_national_MAD_per_year"
+          },
+          "diagnostics": {
+            "target": "eligible",
+            "n_households": 15970,
+            "n_eligible": 1998,
+            "n_recipients": 499,
+            "n_eligible_without_transfer": 1499,
+            "n_recipients_not_eligible": 0,
+            "weighted_eligible": 875941.0,
+            "weighted_recipients": 215592.0,
+            "annual_budget": 2743778411.864933,
+            "unused_budget": 1404155043.944933
+          }
+        }
+      }
+    }
+  },
+  "environment": {
+    "python": "3.14.3",
+    "mesa": "3.5.4",
+    "pandas": "3.0.6",
+    "numpy": "2.5.4"
+  }
+}

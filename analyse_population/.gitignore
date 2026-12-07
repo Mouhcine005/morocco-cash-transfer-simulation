@@ -1,0 +1,37 @@
+# Microdonnées brutes : seules celles de l'ENCDM 2014 sont versionnées (licence ouverte, volume faible)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README.md
+# ENCDM 2014 (environ 37 Mo, données ouvertes du HCP) : versionnée. RGPH 2014 (fichier Ménage, 53 Mo, contrôle seulement) : ignoré.
+!data/raw/encdm_2014/
+data/interim/*
+!data/interim/.gitkeep
+
+# Données dérivées des microdonnées (reproductibles avec build_population.py).
+
+# population.csv : suivi par défaut (dépôt privé partagé avec Personne 2).
+# Dépôt public ou licence restrictive : décommenter la ligne suivante.
+# data/processed/population.csv
+
+# Sorties générées de la mock (reproductibles : python -m src.analysis.export --mock)
+data/mock/scenario_metrics_mock.csv
+data/mock/group_impacts_mock.csv
+data/mock/metric_definitions_mock.csv
+data/mock/analysis_metadata_mock.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Éditeurs et systèmes
+.DS_Store
+.idea/
+.vscode/
+outputs/agents/
+outputs/dev/
+outputs/final/ 
+outputs/replays/
+outputs/demo_publication/
