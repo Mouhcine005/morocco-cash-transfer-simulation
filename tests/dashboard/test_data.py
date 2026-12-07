@@ -94,3 +94,16 @@ def test_default_data_dir_order(tmp_path, monkeypatch):
     assert D.default_data_dir(tmp_path) == tmp_path / "analyse_population/data/processed"
     monkeypatch.setenv("DASHBOARD_DATA_DIR", "/x")
     assert D.default_data_dir(tmp_path) == Path("/x")
+
+
+def test_default_data_dir_prefers_person_1_published_results(tmp_path, monkeypatch):
+    monkeypatch.delenv("DASHBOARD_DATA_DIR", raising=False)
+    make_exports(tmp_path / "analyse_population/data/processed")
+    make_exports(tmp_path / "analyse_population/resultats", variants_dir="variantes")
+    assert D.default_data_dir(tmp_path) == tmp_path / "analyse_population/resultats"
+
+
+def test_variants_are_found_in_either_layout(tmp_path):
+    for sub, name in (("sensitivity", "a"), ("variantes", "b")):
+        out = D.load_exports(make_exports(tmp_path / name, variants_dir=sub))
+        assert out["variants"] is not None and "variants" not in out["missing"]

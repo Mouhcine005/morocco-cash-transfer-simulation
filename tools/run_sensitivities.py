@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.simulation import sensitivities  # noqa: E402
+from src.simulation import paths, sensitivities  # noqa: E402
 from src.simulation.consumption import load_consumption_config  # noqa: E402
 from src.simulation.population_loader import load_population  # noqa: E402
 from src.simulation.runner import run_experiment  # noqa: E402
@@ -34,7 +34,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", nargs="+", choices=sensitivities.NAMES, default=list(sensitivities.NAMES))
     ap.add_argument("--replications", type=int, default=3)
     ap.add_argument("--base-seed", type=int, default=21)
-    ap.add_argument("--population", default="data/processed/population.csv")
+    ap.add_argument("--population", default=paths.real_population() or "data/processed/population.csv")
     ap.add_argument("--out-dir", default="outputs/final")
     ap.add_argument("--delivery-dir", default="outputs/delivery")
     args = ap.parse_args(argv)

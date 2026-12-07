@@ -11,7 +11,8 @@ VALUES = {"poverty_headcount": {"S0": 0.050, "S1": 0.036, "S2": 0.035, "S3": 0.0
           "mean_equiv_consumption": {"S0": 1500.0, "S1": 1510.0, "S2": 1511.0, "S3": 1503.0}}
 
 
-def make_exports(folder: Path, mode: str = "réel", with_groups=True, with_variants=True) -> Path:
+def make_exports(folder: Path, mode: str = "réel", with_groups=True, with_variants=True,
+                 variants_dir: str = "sensitivity") -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     rows = []
     for run, bump in (("R1", 0.0), ("R2", 0.001)):
@@ -34,12 +35,12 @@ def make_exports(folder: Path, mode: str = "réel", with_groups=True, with_varia
                                   notes="effectif faible : 305 ménages non pondérés (< 500)" if low else ""))
         pd.DataFrame(g).to_csv(folder / "group_impacts.csv", index=False)
     if with_variants:
-        (folder / "sensitivity").mkdir(exist_ok=True)
+        (folder / variants_dir).mkdir(exist_ok=True)
         pd.DataFrame([
             dict(scenario_id="S0", metric="poverty_gap", base=0.0100, pauvre_seul=0.0100, ecart_pauvre_seul=0.0),
             dict(scenario_id="S1", metric="poverty_gap", base=0.0068, pauvre_seul=0.0022, ecart_pauvre_seul=-0.0046),
             dict(scenario_id="S3", metric="poverty_gap", base=0.0030, pauvre_seul=0.0029, ecart_pauvre_seul=-0.0001),
-        ]).to_csv(folder / "sensitivity" / "comparison_variants.csv", index=False)
+        ]).to_csv(folder / variants_dir / "comparison_variants.csv", index=False)
     (folder / "analysis_metadata.json").write_text(json.dumps({
         "generated_at": "2026-12-06T13:38:00+00:00", "mode": mode, "runs": ["R1", "R2"], "scenarios": ["S0", "S1", "S2", "S3"],
         "person_basis": "coef_indiv", "inputs": {"population": {"sha256": "ab" * 32}, "simulation_results": {"sha256": "cd" * 32}},

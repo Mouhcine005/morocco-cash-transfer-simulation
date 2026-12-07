@@ -44,8 +44,10 @@ def fr_signed(x: float, digits: int = 2) -> str:
 def default_data_dir(root: Path) -> Path:
     if os.environ.get("DASHBOARD_DATA_DIR"):
         return Path(os.environ["DASHBOARD_DATA_DIR"])
-    inside = root / "analyse_population" / "data" / "processed"
-    return inside if (inside / "scenario_metrics.csv").exists() else root / "data" / "processed"
+    candidates = [root / "analyse_population" / "resultats",                 # Person 1's published results
+                  root / "analyse_population" / "data" / "processed",
+                  root / "data" / "processed"]
+    return next((c for c in candidates if (c / "scenario_metrics.csv").exists()), candidates[-1])
 
 
 def _csv(path: Path) -> pd.DataFrame | None:

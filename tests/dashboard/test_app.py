@@ -24,7 +24,8 @@ def test_app_shows_scenarios_without_error(tmp_path, monkeypatch):
     assert not at.exception
     assert [t.label for t in at.tabs][0] == "Vue d'ensemble" and len(at.tabs) == 6
     cards = {m.label: (m.value, m.delta) for m in at.metric}
-    assert cards["S0 · aucun transfert"][0] == "5,05 %" and cards["S1 · même somme"][1] == "−1,40 pt"
+    assert cards["S0 · aucun transfert"][0] == "5,05 %" and cards["S1 · même somme"][1] == "-1,40 pt"      # ASCII hyphen: Streamlit reads the sign of a delta from it
+    assert cards["S3 · ciblage des pauvres"][1] == "0,00 pt"      # unchanged headcount: no arrow colour
     assert any("ne modifie pas le taux de pauvreté" in m.value for m in at.markdown)
     assert any("pauvre_seul : S1" in m.value for m in at.markdown)          # best scenario per variant, from the data
 

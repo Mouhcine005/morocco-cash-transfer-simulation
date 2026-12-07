@@ -5,8 +5,9 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .ipynb_checkpoints/
-# Real data derived from restricted/unconfirmed-licence sources: never commit
-# (Master Doc section 10). Mock fixtures in data/mock/ and contracts/ ARE committed.
+# Local working copies of the ENCDM-derived data at the repo root stay out of git. The versioned, byte-exact
+# copies live in analyse_population/data/ (see README, "Données"). Mock fixtures in data/mock/ and contracts/
+# ARE committed.
 data/interim/*
 !data/interim/.gitkeep
 data/processed/*

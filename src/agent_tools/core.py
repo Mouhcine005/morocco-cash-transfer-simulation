@@ -22,16 +22,17 @@ import pandas as pd
 
 from src.simulation.consumption import load_consumption_config
 from src.simulation.population_loader import load_population
+from src.simulation import paths
 from src.simulation.runner import _load_validator, run_experiment
 from src.simulation.scenarios import (SCENARIO_IDS, TARGETS, annual_budget_from_fraction,
                                       load_scenario_config)
 from src.simulation.shocks import load_shock_config
 
-REAL_POPULATION = "data/processed/population.csv"
+REAL_POPULATION = paths.real_population() or "data/processed/population.csv"   # local copy, else the versioned one
 MOCK_POPULATION = "data/mock/population_mock.csv"
 MAX_REPLICATIONS_PER_CALL = 10
 POPULATION_VARIANTS = ("pauvre_seul", "dam_sans_g9", "enfants_18", "calage_taille")
-SENSITIVITY_DIR = "data/processed/sensitivity"
+SENSITIVITY_DIR = paths.sensitivity_dir() or "data/processed/sensitivity"
 BUDGET_FRACTION_RANGE = (0.0005, 0.05)      # tool guard for dev runs, NOT a policy range
 _LABEL = re.compile(r"^run_\d{4}$")
 

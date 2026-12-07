@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.simulation.consumption import load_consumption_config  # noqa: E402
+from src.simulation import paths  # noqa: E402
 from src.simulation.population_loader import load_population  # noqa: E402
 from src.simulation.runner import run_experiment  # noqa: E402
 from src.simulation.scenarios import annual_budget_from_fraction, load_scenario_config  # noqa: E402
@@ -24,7 +25,7 @@ from src.simulation.shocks import load_shock_config  # noqa: E402
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--population", default="data/processed/population.csv")
+    ap.add_argument("--population", default=paths.real_population() or "data/processed/population.csv")
     ap.add_argument("--mode", choices=["dev", "report"], default="dev")
     ap.add_argument("--replications", type=int, required=True)
     ap.add_argument("--base-seed", type=int, required=True)
