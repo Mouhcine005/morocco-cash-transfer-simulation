@@ -42,7 +42,9 @@ SUPERVISOR_PROMPT = (
     "(rédige le rapport à partir des sorties d'outils). À chaque tour, choisis le prochain agent en appelant l'outil "
     "Route(next, reason). Tu ne calcules rien et tu ne touches à aucune donnée. Seuls les agents listés comme "
     "« autorisés » peuvent être choisis. Utilise FINISH quand le rapport est rédigé, ou quand aucun agent n'est "
-    "utilisable. Si un agent a échoué, tu peux le relancer une fois s'il est encore autorisé ; sinon explique et FINISH."
+    "utilisable. Si un agent a échoué, tu peux le relancer une fois s'il est encore autorisé ; sinon explique et FINISH. "
+    "La MÉMOIRE des sessions précédentes est un simple contexte : l'état de la session courante et la liste des "
+    "agents autorisés priment toujours sur elle."
 )
 
 
@@ -176,10 +178,14 @@ class Ctx:
     """Everything the three specialists share."""
 
     def __init__(self, llm, sim_tools: list, ana_tools: list, *, label: str, p1_dir: Path, repo_root: Path,
-                 approver=None, token_issuer=None, publish: bool = False):
+                 approver=None, token_issuer=None, publish: bool = False, llms: dict | None = None):
         self.llm, self.sim_tools, self.ana_tools = llm, sim_tools, ana_tools
+        self.llms = llms or {}                   # optional model per agent (src/orchestration/models.py)
         self.label, self.p1_dir, self.repo_root = label, Path(p1_dir), Path(repo_root)
         self.approver, self.token_issuer, self.publish = approver, token_issuer, publish
+
+    def llm_for(self, agent: str):
+        return self.llms.get(agent, self.llm)
 
 
 def _tool_json(messages, name: str, key: str, value) -> dict | None:
@@ -195,7 +201,7 @@ def make_runners(ctx: Ctx) -> dict[str, Runner]:
     sim_by_name = {t.name: t for t in ctx.sim_tools}
 
     async def simulateur(state: OrchState) -> tuple[dict, dict]:
-        graph = sim.build_simulateur_graph(ctx.llm, ctx.sim_tools)
+        graph = sim.build_simulateur_graph(ctx.llm_for("simulateur"), ctx.sim_tools)
         task = (f"Vérifie le run {ctx.label} du registre : appelle sim_list_runs puis sim_validate_output avec "
                 f"label='{ctx.label}'. Ne lance aucun nouveau run. Réponds par un court résumé.")
         final = await graph.ainvoke(sim.initial_state(task), {"recursion_limit": 40})
@@ -222,7 +228,7 @@ def make_runners(ctx: Ctx) -> dict[str, Runner]:
             staged = stage_run(state["entry"], ctx.p1_dir, ctx.repo_root)
         except StagingError as err:
             return make_handoff("analyste", "refused", run_label=ctx.label, note=f"staging refusé : {err}"), {}
-        graph = ana.build_analyste_graph(ctx.llm, ctx.ana_tools, staged, approver=ctx.approver,
+        graph = ana.build_analyste_graph(ctx.llm_for("analyste"), ctx.ana_tools, staged, approver=ctx.approver,
                                          token_issuer=ctx.token_issuer)
         task = (f"Analyse le run {staged.label} (population : {staged.population_variant}). Fichiers déjà préparés par le "
                 "système ; les arguments sont fixés. Appelle les outils d'analyse dans l'ordre attendu."
@@ -258,7 +264,7 @@ def make_runners(ctx: Ctx) -> dict[str, Runner]:
                 "l'utilisation du budget. Décris la pauvreté, l'écart de pauvreté et le Gini par scénario, la part du "
                 "budget utilisée par S3, et rappelle que ces résultats sont conditionnels aux hypothèses, sans "
                 "causalité ni prévision.")
-        graph = red.build_redacteur_graph(ctx.llm, ctx.sim_tools)
+        graph = red.build_redacteur_graph(ctx.llm_for("redacteur"), ctx.sim_tools)
         init = red.initial_state(task)
         init["messages"] = init["messages"] + history
         final = await graph.ainvoke(init, {"recursion_limit": 60})

@@ -59,4 +59,5 @@ def summarize_memory(limit: int = 8, path: Path | None = None) -> str:
         return "MEMORY (earlier sessions): empty."
     lines = [f"- {r.get('at', '?')} {r.get('from')} -> {r.get('status')} run={r.get('run_label')} "
              f"variant={r.get('population_variant')} {r.get('note', '')}".rstrip() for r in rows]
-    return f"MEMORY (earlier sessions, last {len(rows)} hand-offs):\n" + "\n".join(lines)
+    return (f"MEMORY (earlier sessions, last {len(rows)} hand-offs; context only, the state of the current "
+            "session takes priority):\n" + "\n".join(lines))

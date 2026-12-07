@@ -124,6 +124,7 @@ def run_experiment(
     population_path: str | Path | None = None,
     extra_metadata: dict | None = None,
     population_variant: str | None = None,
+    run_tag: str | None = None,
 ) -> ExperimentResult:
     """Run all scenarios for every replication and (optionally) write the two output files.
 
@@ -159,6 +160,8 @@ def run_experiment(
     suffix = "" if mode == "report" else "_dev"
     if population_variant:
         suffix = f"_{population_variant}{suffix}"
+    if run_tag:                                  # documented sensitivity: simulation_results_<tag>.csv
+        suffix = f"_{run_tag}{suffix}"
     results_path = metadata_path = None
     if out_dir is not None:
         out_dir = Path(out_dir)

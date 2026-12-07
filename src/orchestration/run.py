@@ -15,7 +15,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.agents.llm import make_llm
+from src.orchestration.models import make_agent_llms, model_names
 from src.agents.simulateur import parse_registry
 from src.orchestration import servers
 from src.orchestration.supervisor import Ctx, build_orchestrator, default_memory_text, initial_state, make_runners
@@ -60,8 +60,10 @@ async def main(argv=None) -> int:
     print(f"Run analysé : {label}\n")
 
     load_dotenv(servers.REPO_ROOT / ".env")   # never overrides variables already set
-    llm = make_llm()
-    ctx = Ctx(llm, sim_tools, ana_tools, label=label, p1_dir=p1_dir, repo_root=servers.REPO_ROOT, publish=args.publish,
+    llms = make_agent_llms()                    # one model per agent (GEMINI_MODEL_<AGENT>, else GEMINI_MODEL)
+    llm = llms["supervisor"]
+    print("Modèles :", model_names())
+    ctx = Ctx(llm, sim_tools, ana_tools, label=label, p1_dir=p1_dir, repo_root=servers.REPO_ROOT, publish=args.publish, llms=llms,
               approver=ask_in_terminal if args.approve == "ask" else deny_all,
               token_issuer=lambda rid: servers.approve_via_cli(rid, p1_dir))
     graph = build_orchestrator(llm, make_runners(ctx))

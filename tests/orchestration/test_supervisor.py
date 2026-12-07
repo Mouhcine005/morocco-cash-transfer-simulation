@@ -115,8 +115,19 @@ def test_handoffs_are_written_to_memory_and_recalled(memory_file):
     run(llm, make_runners([]))
     assert len(hf.read_memory(path=memory_file)) == 3
     text = hf.summarize_memory(path=memory_file)
-    assert "redacteur -> ok" in text and "MEMORY (earlier sessions, last 3" in text
+    assert "redacteur -> ok" in text and "MEMORY (earlier sessions, last 3" in text and "context only" in text
     llm2 = ScriptedChatModel(script=[route("simulateur"), route("analyste"), route("redacteur"), route("FINISH")])
     graph = sv.build_orchestrator(llm2, make_runners([]))
     asyncio.run(graph.ainvoke(sv.initial_state(sv.default_memory_text()), {"recursion_limit": 60}))
     assert "redacteur -> ok" in llm2.seen[0][-1].content            # the next session reads what the last one did
+
+
+def test_each_agent_can_use_its_own_model():
+    sentinel = {"simulateur": object(), "analyste": object()}
+    ctx = sv.Ctx("default", [], [], label="run_0001", p1_dir=".", repo_root=".", llms=sentinel)
+    assert ctx.llm_for("simulateur") is sentinel["simulateur"] and ctx.llm_for("analyste") is sentinel["analyste"]
+    assert ctx.llm_for("redacteur") == "default"          # no entry: falls back to the shared model
+
+
+def test_supervisor_prompt_says_memory_is_only_context():
+    assert "MÉMOIRE" in sv.SUPERVISOR_PROMPT and "priment" in sv.SUPERVISOR_PROMPT

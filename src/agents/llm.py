@@ -20,5 +20,30 @@ def make_llm():
         raise LLMConfigError("GEMINI_API_KEY is not set (PowerShell: $env:GEMINI_API_KEY = '...')")
     if not model:
         raise LLMConfigError("GEMINI_MODEL is not set (PowerShell: $env:GEMINI_MODEL = 'model-name-from-your-key')")
+
+    import asyncio
     from langchain_google_genai import ChatGoogleGenerativeAI
-    return ChatGoogleGenerativeAI(model=model, api_key=key, temperature=0)
+    from langchain_google_genai.chat_models import GoogleAPIError
+
+    class RetryingGemini(ChatGoogleGenerativeAI):
+        """Hard time limit per request, plus waiting retries on 503 and on silent hangs.
+        Never retries 429 (quota): that needs a human decision."""
+
+        async def _agenerate(self, *args, **kwargs):
+            delay = 5.0
+            for attempt in range(1, 5):
+                try:
+                    return await asyncio.wait_for(super()._agenerate(*args, **kwargs), timeout=90)
+                except asyncio.TimeoutError:
+                    problem = "aucune réponse en 90s"
+                except GoogleAPIError as err:
+                    if "503" not in str(err):
+                        raise
+                    problem = "503 surcharge"
+                if attempt == 4:
+                    raise RuntimeError(f"Gemini indisponible après 4 essais ({problem})")
+                print(f"[llm] {problem}, nouvel essai dans {delay:.0f}s ({attempt}/3)", flush=True)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 60.0)
+
+    return RetryingGemini(model=model, api_key=key, temperature=0)
