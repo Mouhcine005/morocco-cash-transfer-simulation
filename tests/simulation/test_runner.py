@@ -15,7 +15,8 @@ from src.simulation.scenarios import (BudgetNotSetError, annual_budget_from_frac
 from src.simulation.shocks import PlaceholderParameterError, ShockConfig
 
 MOCK = Path("data/mock/population_mock.csv")
-REAL = Path("data/processed/population.csv")
+from src.simulation import paths as _paths  # noqa: E402
+REAL = Path(_paths.real_population() or "data/processed/population.csv")   # local copy, else the versioned one
 needs_real = pytest.mark.skipif(not REAL.exists(), reason="real population.csv not present locally")
 SHOCKS = ShockConfig("dev_placeholder", 0.3, 0.1, 0.4)
 

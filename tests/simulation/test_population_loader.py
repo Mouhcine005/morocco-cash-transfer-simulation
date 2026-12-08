@@ -14,7 +14,8 @@ from src.simulation.population_loader import (
 )
 
 MOCK = Path("data/mock/population_mock.csv")
-REAL = Path("data/processed/population.csv")  # optional, git-ignored, from Person 1
+from src.simulation import paths as _paths  # noqa: E402
+REAL = Path(_paths.real_population() or "data/processed/population.csv")   # local copy, else the versioned one  # optional, git-ignored, from Person 1
 
 
 @pytest.fixture
