@@ -70,6 +70,12 @@ def session_log(label: str, models: dict, scripted: bool, final: dict, started: 
     return "\n".join(out) + "\n"
 
 
+def _iter_updates(update: dict):
+    """(node, delta) pairs of one streamed update, without nodes that changed nothing: LangGraph reports a node
+    that returned {} (the `finish` node after a provider error) as None, and None cannot be merged."""
+    return [(node, delta) for node, delta in update.items() if delta]
+
+
 async def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-label", default=None)
@@ -117,7 +123,7 @@ async def main(argv=None) -> int:
     final: dict = {}
     seen_trace = 0
     async for update in graph.astream(initial_state(default_memory_text()), {"recursion_limit": 100}, stream_mode="updates"):
-        for node, delta in update.items():
+        for node, delta in _iter_updates(update):
             if not delta:
                 continue
             if node == "supervisor":
