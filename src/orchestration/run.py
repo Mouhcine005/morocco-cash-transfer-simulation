@@ -1,24 +1,37 @@
-"""Run the common graph:  python -m src.orchestration.run [--run-label run_0005] [--p1-dir ..\\p1-repo] [--publish]
+"""Run the common graph end to end and SEE it work.
 
-PowerShell (key and model in environment variables, never in a file):
+    python -m src.orchestration.run                      # real Gemini, latest validated reportable base run
+    python -m src.orchestration.run --scripted-demo      # no LLM: replays prepared choices to show the whole plumbing
+    python -m src.orchestration.run --run-label run_0005 --p1-dir analyse_population --publish
+
+PowerShell (key and models in .env or environment variables, never in a file that is committed):
     $env:GEMINI_API_KEY = "..." ; $env:GEMINI_MODEL = "gemini-3.5-flash-lite"
-    python -m src.orchestration.run --p1-dir C:\\Users\\dell\\p1-repo
-The default run is the latest validated, reportable base run of the registry. Writing Person 1's export asks for
-YOUR approval in the terminal (--approve deny refuses every write).
+
+What is displayed, live:
+  [superviseur]  each decision of the supervisor with its reason, and each REFUSAL of a forbidden choice;
+  [<agent>]      the tool calls the agent made, the results the tools returned, its short summary, then its hand-off
+                 message (status ok / failed / refused);
+  at the end     the status of the session and the report (every number inserted by code).
+A readable log of the session is written to outputs/orchestration/<run>/session_<UTC time>.md.
+Writing Person 1's export asks for YOUR approval in the terminal (--approve deny refuses every write).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 import json
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.orchestration.models import make_agent_llms, model_names
 from src.agents.simulateur import parse_registry
-from src.orchestration import servers
-from src.orchestration.supervisor import Ctx, build_orchestrator, default_memory_text, initial_state, make_runners
+from src.orchestration import demo, servers
+from src.orchestration.models import make_agent_llms, model_names
+from src.orchestration.supervisor import (AGENTS, Ctx, build_orchestrator, default_memory_text, initial_state,
+                                          make_runners)
+
+RULE = "─" * 78
 
 
 def choose_label(entries: list[dict]) -> str | None:
@@ -38,51 +51,96 @@ def deny_all(request: dict) -> bool:
     return False
 
 
+def session_log(label: str, models: dict, scripted: bool, final: dict, started: str) -> str:
+    out = [f"# Session d'orchestration · run {label} · {started}", ""]
+    if scripted:
+        out += [f"> {demo.BANNER}", ""]
+    out += ["Modèles : " + ", ".join(f"{a} = {m}" for a, m in models.items()), "",
+            "## Décisions du superviseur", ""]
+    out += [f"{i}. {t}" for i, t in enumerate(final.get("trace", []), 1)] or ["(aucune)"]
+    out += ["", "## Travail des agents", ""]
+    out += [line if line.startswith("##") else line for line in final.get("transcript", [])]
+    out += ["", "## Messages entre agents (D18)", "", "| agent | statut | run | population | reportable | note |",
+            "|---|---|---|---|---|---|"]
+    out += [f"| {h['from']} | {h['status']} | {h.get('run_label')} | {h.get('population_variant')} | "
+            f"{h.get('reportable')} | {h.get('note', '')} |" for h in final.get("handoffs", [])]
+    out += ["", f"## Statut final : {final.get('status')}", ""]
+    if final.get("report"):
+        out += ["## Rapport", "", final["report"]]
+    return "\n".join(out) + "\n"
+
+
 async def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-label", default=None)
     ap.add_argument("--p1-dir", default=None, help="folder of Person 1's project (default: P1_DIR or analyse_population/)")
     ap.add_argument("--publish", action="store_true", help="also publish Person 1's export (needs your approval)")
     ap.add_argument("--approve", choices=["ask", "deny"], default="ask")
+    ap.add_argument("--no-generateur", action="store_true", help="skip the Générateur (no raw data / pyreadstat)")
+    ap.add_argument("--scripted-demo", action="store_true", help="replay prepared choices: NO LLM is called")
     args = ap.parse_args(argv)
 
     p1_dir = Path(args.p1_dir).resolve() if args.p1_dir else servers.default_p1_dir()
     if not (p1_dir / "src" / "agents" / "mcp_server.py").exists():
         print(f"Person 1's project not found in {p1_dir} (expected src/agents/mcp_server.py). Use --p1-dir or P1_DIR.")
         return 2
-    sim_tools, ana_tools = await servers.load_tools(p1_dir)
-    print("Outils découverts :", sorted(t.name for t in sim_tools + ana_tools))
+    tools = await servers.load_all_tools(p1_dir, with_pop=not args.no_generateur)
+    sim_tools, ana_tools, pop_tools = tools["sim"], tools["ana"], tools["pop"]
+    print("Outils découverts :", sorted(t.name for t in sim_tools + ana_tools + pop_tools))
+    if not args.no_generateur and not pop_tools:
+        print(f"Le serveur de population n'a pas démarré ({tools['pop_error']}) : la chaîne tourne sans le Générateur. "
+              "(pip install -r analyse_population/requirements.txt)")
 
     label = args.run_label or choose_label(parse_registry(await next(t for t in sim_tools if t.name == "sim_list_runs").ainvoke({})))
     if not label:
         print("No validated reportable base run in the registry. Run: python tools/register_final_runs.py")
         return 2
-    print(f"Run analysé : {label}\n")
 
     load_dotenv(servers.REPO_ROOT / ".env")   # never overrides variables already set
-    llms = make_agent_llms()                    # one model per agent (GEMINI_MODEL_<AGENT>, else GEMINI_MODEL)
-    llm = llms["supervisor"]
-    print("Modèles :", model_names())
-    ctx = Ctx(llm, sim_tools, ana_tools, label=label, p1_dir=p1_dir, repo_root=servers.REPO_ROOT, publish=args.publish, llms=llms,
+    with_gen = bool(pop_tools)
+    if args.scripted_demo:
+        llms = demo.demo_llms(label, with_generateur=with_gen, publish=args.publish)
+        models = {a: "scripté (aucun LLM)" for a in llms}
+        print("\n" + demo.BANNER)
+    else:
+        llms = make_agent_llms()
+        llms["generateur"] = llms.get("generateur", llms["analyste"])     # same model as the Analyste unless set
+        models = model_names()
+    print(f"\nRun analysé : {label} · chaîne : {' → '.join(a for a in AGENTS if a != 'generateur' or with_gen)}\n{RULE}")
+
+    ctx = Ctx(llms["supervisor"], sim_tools, ana_tools, label=label, p1_dir=p1_dir, repo_root=servers.REPO_ROOT,
+              publish=args.publish, llms=llms, pop_tools=pop_tools,
               approver=ask_in_terminal if args.approve == "ask" else deny_all,
               token_issuer=lambda rid: servers.approve_via_cli(rid, p1_dir))
-    graph = build_orchestrator(llm, make_runners(ctx))
-    final = None
-    async for update in graph.astream(initial_state(default_memory_text()), {"recursion_limit": 80}, stream_mode="updates"):
+    graph = build_orchestrator(llms["supervisor"], make_runners(ctx))
+    started = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    final: dict = {}
+    seen_trace = 0
+    async for update in graph.astream(initial_state(default_memory_text()), {"recursion_limit": 100}, stream_mode="updates"):
         for node, delta in update.items():
+            if not delta:
+                continue
             if node == "supervisor":
-                print(f"[superviseur] {delta['trace'][-1] if delta.get('trace') else ''}")
-            elif delta.get("handoffs"):
+                for line in (delta.get("trace") or [])[seen_trace:]:
+                    print(f"[superviseur] {line}")
+                seen_trace = len(delta.get("trace") or [])
+            elif node in AGENTS and delta.get("handoffs"):
+                new = (delta.get("transcript") or [])[len(final.get("transcript", [])):]
+                print(f"[{node}] travail :")
+                print("\n".join(l for l in new if not l.startswith("##")))
                 h = delta["handoffs"][-1]
-                print(f"[{node}] {h['status']} : {h['note']}")
-            final = {**(final or {}), **delta}
-    print(f"\nStatut final : {final.get('status') if final else '?'}")
-    if final and final.get("report"):
-        out = servers.REPO_ROOT / "outputs" / "orchestration" / label
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "report.md").write_text(final["report"], encoding="utf-8")
-        print(f"\n{final['report']}\n\nRapport enregistré : {out / 'report.md'}")
-    return 0 if final and final.get("status") == "complete" else 1
+                print(f"[{node}] message → superviseur : {h['status'].upper()} · {h['note']}\n{RULE}")
+            final = {**final, **delta}
+    print(f"Statut final : {final.get('status')}")
+    out = servers.REPO_ROOT / "outputs" / "orchestration" / label
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / f"session_{started.replace(':', '')}.md"
+    log.write_bytes(session_log(label, models, args.scripted_demo, final, started).encode("utf-8"))
+    if final.get("report"):
+        (out / "report.md").write_bytes(final["report"].encode("utf-8"))
+        print(f"\n{final['report']}\n\nRapport : {out / 'report.md'}")
+    print(f"Journal de session : {log}")
+    return 0 if final.get("status") == "complete" else 1
 
 
 if __name__ == "__main__":

@@ -21,8 +21,10 @@ proportionnelle à la taille du ménage, **S3** ciblage des ménages pauvres.
 
 Un superviseur (Gemini) choisit l'agent suivant ; le code n'autorise que les choix possibles. Le détail (garde-fous,
 messages entre agents, mémoire, validation humaine des écritures) est dans [`docs/orchestration.md`](docs/orchestration.md).
-Le Générateur n'est pas relié au graphe commun : il demande les microdonnées brutes et `pyreadstat`, le graphe prend en
-entrée la population validée.
+La chaîne complète est Générateur → Simulateur → Analyste → Rédacteur : le Générateur est relié (aperçu seulement, aucune
+écriture) quand `pyreadstat` et les microdonnées brutes sont disponibles ; sinon la chaîne tourne sans lui.
+Pour la voir fonctionner de bout en bout : `python -m src.orchestration.run --scripted-demo` (aucun LLM, câblage
+seulement) ou `python -m src.orchestration.run` (Gemini) ; le déroulé s'affiche en direct et un journal est écrit.
 
 Pile : Python, Mesa, LangGraph, FastMCP, Gemini. Tableau de bord : Streamlit.
 
@@ -70,7 +72,8 @@ python tools/write_final_runs_manifest.py        # docs/final_runs.md : fichiers
 # Indicateurs (Personne 1), tableau de bord, graphe multi-agents
 cd analyse_population ; python -m src.analysis.export --simulation <simulation_results.csv> --budget <MONTANT> ; cd ..
 streamlit run src/dashboard/app.py
-python -m src.orchestration.run
+python -m src.orchestration.run --scripted-demo   # sans LLM : tout le câblage, en direct
+python -m src.orchestration.run                   # avec Gemini : le modèle choisit l'agent suivant
 solara run src/visualization/app.py              # visualiseur Mesa (développement)
 ```
 

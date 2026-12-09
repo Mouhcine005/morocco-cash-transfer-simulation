@@ -1,27 +1,36 @@
 # Orchestration multi-agents
 
-Ce document décrit le graphe commun (`src/orchestration/`) qui relie les agents des deux personnes. Les calculs ne
+Ce document décrit le graphe commun (`src/orchestration/`) qui relie les quatre agents du catalogue :
+**Générateur-Population → Simulateur-Comportements → Analyste-Impact-Distributionnel → Rédacteur**. Les calculs ne
 sont jamais faits par un modèle : les agents choisissent des outils et lisent leurs résultats.
+
+Pour le voir fonctionner de bout en bout : `python -m src.orchestration.run` (Gemini) ou
+`python -m src.orchestration.run --scripted-demo` (aucun LLM : rejoue des choix préparés pour montrer tout le câblage,
+y compris le refus d'un choix interdit). Le déroulé s'affiche en direct (décisions et raisons du superviseur, appels
+d'outils, résultats, messages entre agents) et un journal `outputs/orchestration/<run>/session_<heure>.md` est écrit.
 
 ## Vue d'ensemble
 
 ```mermaid
 flowchart LR
-    SUP["Superviseur<br/>(Gemini, outil Route)"] -->|simulateur| SIM["Simulateur<br/>outils sim_* (FastMCP)"]
+    SUP["Superviseur<br/>(Gemini, outil Route)"] -->|generateur| GEN["Générateur<br/>outils pop_* de la Personne 1 (FastMCP)"]
+    SUP -->|simulateur| SIM["Simulateur<br/>outils sim_* (FastMCP)"]
     SUP -->|analyste| ANA["Analyste<br/>outils ana_* de la Personne 1 (FastMCP)"]
     SUP -->|redacteur| RED["Rédacteur<br/>chiffres insérés par le code"]
+    GEN -->|message D18| SUP
     SIM -->|message D18| SUP
     ANA -->|message D18| SUP
     RED -->|message D18| SUP
     SUP --> FIN["FINISH"]
 ```
 
-Deux processus MCP indépendants sont lancés, chacun avec son dossier de travail (les deux projets ont un paquet `src`,
+Trois processus MCP indépendants sont lancés, chacun avec son dossier de travail (les deux projets ont un paquet `src`,
 ils ne partagent donc jamais un interpréteur) :
 
 | Serveur | Préfixe | Dossier | Outils |
 |---|---|---|---|
 | Simulation (Personne 2) | `sim_` | racine du dépôt | `sim_run_scenario`, `sim_list_runs`, `sim_get_budget_account`, `sim_validate_output` |
+| Population (Personne 1) | `pop_` | `analyse_population/` | `pop_list_raw_files`, `pop_inspect_data`, `pop_compare_rgph`, `pop_build_population` (aperçu seulement) ; `pop_build_sensitivity_population` n'est pas proposé |
 | Analyse (Personne 1) | `ana_` | `analyse_population/` | `ana_check_population`, `ana_check_simulation`, `ana_read_run_metadata`, `ana_compute_metrics`, `ana_publish_metrics`, `ana_read_decisions` |
 
 ## Qui décide quoi
@@ -29,9 +38,15 @@ ils ne partagent donc jamais un interpréteur) :
 - **Le modèle (Gemini) décide** : quel agent travaille ensuite (superviseur), quels outils appeler et dans quel ordre
   (chaque agent), la rédaction du texte du rapport.
 - **Le code garantit** (garde-fous, indépendants du modèle) :
-  - `allowed_next` : un agent n'est choisissable que si sa condition est remplie (l'Analyste après un run validé et
-    reportable, le Rédacteur après une analyse réussie, FINISH après le rapport ou si rien n'est possible), au plus deux
-    fois chacun, limite de décisions ;
+  - `allowed_next` : un agent n'est choisissable que si tous les agents qui le précèdent ont réussi (le Simulateur après le
+    Générateur, l'Analyste après un run validé et reportable, le Rédacteur après une analyse réussie, FINISH après le
+    rapport ou si rien n'est possible), au plus deux fois chacun, limite de décisions ;
+  - si le modèle du superviseur échoue (erreur du fournisseur après les relances), la session s'arrête proprement avec le
+    statut `stopped_model_error` ;
+  - le Générateur ne peut rien écrire : `confirmed=False` est fixé par le code, il ne conclut qu'après les trois
+    contrôles (fichiers bruts, inspection, aperçu de reconstruction) et la reconstruction doit être identique à
+    `population.csv` ; le Simulateur refuse un run dont la population (SHA-256) n'est pas celle que le Générateur a
+    vérifiée ;
   - un choix interdit est renvoyé au modèle avec la liste des agents autorisés (boucle de rétroaction) ; trois refus
     arrêtent la session ;
   - les arguments de données des outils d'analyse (fichiers, population, budget, base de poids) sont fixés par le code :
@@ -75,5 +90,7 @@ Le registre des runs (`outputs/runs/registry.jsonl`) est la mémoire du Simulate
   le graphe, pas la qualité des choix de Gemini.
 - Test de bout en bout (`tests/orchestration/test_e2e_mcp.py`, `ORCH_E2E=1`) : vrais serveurs MCP des deux personnes,
   vraie commande d'approbation, modèle scripté.
+- Démonstration scriptée (`--scripted-demo`) : même câblage, aucun LLM, bandeau d'avertissement dans l'affichage et dans
+  le journal ; elle ne dit rien sur la qualité des choix de Gemini.
 - Un lancement réel avec Gemini (`python -m src.orchestration.run`) est la seule partie qui dépend du fournisseur
   (quotas, latence) ; ses traces sont dans `outputs/orchestration/`.

@@ -24,7 +24,10 @@ def ok(agent):
     return hf.make_handoff(agent, "ok", run_label="run_0001", population_variant="base", reportable=True, note="fake")
 
 
-def make_runners(log, fail=()):
+THREE = sv.PIPELINE_3          # the chain without the Générateur (these tests predate it)
+
+
+def make_runners(log, fail=(), agents=THREE):
     def runner(name):
         async def _run(state):
             log.append(name)
@@ -33,7 +36,7 @@ def make_runners(log, fail=()):
             extras = {"report": "RAPPORT"} if name == "redacteur" else {}
             return ok(name), extras
         return _run
-    return {a: runner(a) for a in sv.AGENTS}
+    return {a: runner(a) for a in agents}
 
 
 def run(llm, runners, **kw):
@@ -42,16 +45,16 @@ def run(llm, runners, **kw):
 
 
 def test_allowed_next_follows_preconditions():
-    assert sv.allowed_next([]) == ["simulateur"]
-    assert sv.allowed_next([ok("simulateur")]) == ["analyste"]
-    assert sv.allowed_next([ok("simulateur"), ok("analyste")]) == ["redacteur"]
-    assert sv.allowed_next([ok("simulateur"), ok("analyste"), ok("redacteur")]) == ["FINISH"]
+    assert sv.allowed_next([], THREE) == ["simulateur"]
+    assert sv.allowed_next([ok("simulateur")], THREE) == ["analyste"]
+    assert sv.allowed_next([ok("simulateur"), ok("analyste")], THREE) == ["redacteur"]
+    assert sv.allowed_next([ok("simulateur"), ok("analyste"), ok("redacteur")], THREE) == ["FINISH"]
 
 
 def test_a_failed_agent_can_be_retried_once_then_only_finish():
     bad = hf.make_handoff("simulateur", "failed")
-    assert sv.allowed_next([bad]) == ["simulateur"]
-    assert sv.allowed_next([bad, bad]) == ["FINISH"]
+    assert sv.allowed_next([bad], THREE) == ["simulateur"]
+    assert sv.allowed_next([bad, bad], THREE) == ["FINISH"]
 
 
 def test_happy_path_model_chooses_the_order():
@@ -131,3 +134,32 @@ def test_each_agent_can_use_its_own_model():
 
 def test_supervisor_prompt_says_memory_is_only_context():
     assert "MÉMOIRE" in sv.SUPERVISOR_PROMPT and "priment" in sv.SUPERVISOR_PROMPT
+
+
+FOUR = sv.AGENTS
+
+
+def test_four_agent_chain_starts_with_the_generateur():
+    assert sv.allowed_next([], FOUR) == ["generateur"]
+    assert sv.allowed_next([ok("generateur")], FOUR) == ["simulateur"]
+    assert sv.allowed_next([ok("generateur"), ok("simulateur"), ok("analyste")], FOUR) == ["redacteur"]
+    assert sv.allowed_next([ok(a) for a in FOUR], FOUR) == ["FINISH"]
+
+
+def test_four_agent_happy_path_and_refusal_of_a_choice_that_skips_the_generateur():
+    log = []
+    llm = ScriptedChatModel(script=[route("analyste"), route("generateur"), route("simulateur"), route("analyste"),
+                                    route("redacteur"), route("FINISH")])
+    final = run(llm, make_runners(log, agents=FOUR))
+    assert log == ["generateur", "simulateur", "analyste", "redacteur"]
+    assert final["invalid"] == 1 and final["status"] == "complete"
+    assert [h["from"] for h in final["handoffs"]] == list(FOUR)
+    assert final["transcript"][0] == "## generateur"
+
+
+def test_model_error_in_the_supervisor_ends_the_session_cleanly():
+    class Broken(ScriptedChatModel):
+        def _generate(self, *a, **k):
+            raise RuntimeError("503 UNAVAILABLE")
+    final = run(Broken(script=[]), make_runners([]))
+    assert final["status"] == "stopped_model_error" and any("503" in x for x in final["trace"])

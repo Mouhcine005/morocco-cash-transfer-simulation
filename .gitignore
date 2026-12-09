@@ -20,3 +20,6 @@ outputs/*
 .vscode/
 .idea/
 .env
+
+# Generated inside Person 1's folder by the orchestrator (staged runs, exports) and by his tools (inspection reports)
+analyse_population/outputs/

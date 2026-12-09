@@ -31,7 +31,7 @@ def make_llm():
 
         async def _agenerate(self, *args, **kwargs):
             delay = 5.0
-            for attempt in range(1, 5):
+            for attempt in range(1, 3):
                 try:
                     return await asyncio.wait_for(super()._agenerate(*args, **kwargs), timeout=90)
                 except asyncio.TimeoutError:
@@ -40,9 +40,9 @@ def make_llm():
                     if "503" not in str(err):
                         raise
                     problem = "503 surcharge"
-                if attempt == 4:
-                    raise RuntimeError(f"Gemini indisponible après 4 essais ({problem})")
-                print(f"[llm] {problem}, nouvel essai dans {delay:.0f}s ({attempt}/3)", flush=True)
+                if attempt == 2:
+                    raise RuntimeError(f"Gemini indisponible après 2 essais ({problem})")
+                print(f"[llm] {problem}, nouvel essai dans {delay:.0f}s ({attempt}/1)", flush=True)
                 await asyncio.sleep(delay)
                 delay = min(delay * 2, 60.0)
 

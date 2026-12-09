@@ -34,14 +34,18 @@ def server_env() -> dict:
     return {k: v for k, v in os.environ.items() if k not in SECRET_VARS}
 
 
-def connections(p1_dir: Path) -> dict:
+def connections(p1_dir: Path, with_pop: bool = False) -> dict:
     env = server_env()
-    return {
+    conn = {
         "sim": {"transport": "stdio", "command": sys.executable, "args": [str(SIM_SERVER)],
                 "cwd": str(REPO_ROOT), "env": env},
         "ana": {"transport": "stdio", "command": p1_python(), "args": ["-m", "src.agents.mcp_server"],
                 "cwd": str(p1_dir), "env": env},
     }
+    if with_pop:        # Person 1's Générateur-Population tools (needs pyreadstat and the raw ENCDM files)
+        conn["pop"] = {"transport": "stdio", "command": p1_python(), "args": ["-m", "src.agents.mcp_population_server"],
+                       "cwd": str(p1_dir), "env": env}
+    return conn
 
 
 async def load_tools(p1_dir: Path) -> tuple[list, list]:
@@ -51,6 +55,21 @@ async def load_tools(p1_dir: Path) -> tuple[list, list]:
     sim = await client.get_tools(server_name="sim")
     ana = await client.get_tools(server_name="ana")
     return sim, ana
+
+
+async def load_all_tools(p1_dir: Path, with_pop: bool = True) -> dict:
+    """{"sim": [...], "ana": [...], "pop": [...]}. If the population server cannot start (no pyreadstat, no raw files),
+    "pop" is empty and the chain simply runs without the Générateur: the reason is returned under "pop_error"."""
+    from langchain_mcp_adapters.client import MultiServerMCPClient
+    client = MultiServerMCPClient(connections(p1_dir, with_pop))
+    out = {"sim": await client.get_tools(server_name="sim"), "ana": await client.get_tools(server_name="ana"),
+           "pop": [], "pop_error": None}
+    if with_pop:
+        try:
+            out["pop"] = await client.get_tools(server_name="pop")
+        except Exception as err:     # a failing server must not block the rest of the chain
+            out["pop_error"] = f"{type(err).__name__}: {str(err)[:200]}"
+    return out
 
 
 def approve_via_cli(request_id: str, p1_dir: Path) -> tuple[bool, str]:
