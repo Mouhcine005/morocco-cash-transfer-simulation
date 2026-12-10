@@ -21,12 +21,15 @@ import argparse
 import asyncio
 import datetime as dt
 import json
+import sys
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from src.agents.simulateur import parse_registry
 from src.orchestration import demo, servers
+from src.orchestration.events import EventSink
 from src.orchestration.models import make_agent_llms, model_names
 from src.orchestration.supervisor import (AGENTS, Ctx, build_orchestrator, default_memory_text, initial_state,
                                           make_runners)
@@ -49,6 +52,58 @@ def ask_in_terminal(request: dict) -> bool:
 
 def deny_all(request: dict) -> bool:
     return False
+
+
+def web_approver(approval_dir: Path, sink: EventSink | None, p1_dir: Path, timeout_s: int = 300):
+    """Wait for a local UI decision; timeout is a denial and approval tokens stay server-side."""
+    approval_dir.mkdir(parents=True, exist_ok=True)
+
+    def approve(request: dict) -> bool:
+        approval_id = __import__("uuid").uuid4().hex
+        args = request.get("args") or {}
+        export_dir = str(args.get("out_dir", "data/processed"))
+        files = [f"{export_dir}/{name}" for name in ("scenario_metrics.csv", "group_impacts.csv", "metric_definitions.csv", "analysis_metadata.json")]
+        population_hash = None
+        population_path = (p1_dir / str(args.get("population_path", ""))).resolve()
+        try:
+            if p1_dir.resolve() in population_path.parents and population_path.is_file():
+                from src.orchestration.staging import sha256
+                population_hash = sha256(population_path)
+        except OSError:
+            population_hash = None
+        payload = {
+            "approval_id": approval_id,
+            "tool": request.get("tool", "ana_publish_metrics"),
+            "summary": f"Publication des indicateurs du run {Path(str(args.get('simulation_path', ''))).parent.name or '—'}.",
+            "files_to_write": files,
+            "run_label": Path(str(args.get("simulation_path", ""))).parent.name,
+            "population_sha256": population_hash,
+            "preview": request.get("preview"),
+            "args": args,
+        }
+        request_path = approval_dir / f"{approval_id}.request.json"
+        response_path = approval_dir / f"{approval_id}.response.json"
+        request_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        if sink:
+            sink.emit("approval_request", approval_id=approval_id, tool=payload["tool"],
+                      summary=payload["summary"], files_to_write=payload["files_to_write"], run_label=payload["run_label"])
+        deadline = time.monotonic() + timeout_s
+        decision = "deny"
+        while time.monotonic() < deadline:
+            try:
+                response = json.loads(response_path.read_text(encoding="utf-8"))
+                decision = response.get("decision", "deny") if response.get("approval_id") == approval_id else "deny"
+                break
+            except (OSError, json.JSONDecodeError):
+                time.sleep(0.2)
+        request_path.unlink(missing_ok=True)
+        response_path.unlink(missing_ok=True)
+        approved = decision == "approve"
+        if sink:
+            sink.emit("approval_response", approval_id=approval_id, decision=decision)
+        return approved
+
+    return approve
 
 
 def session_log(label: str, models: dict, scripted: bool, final: dict, started: str) -> str:
@@ -77,13 +132,20 @@ def _iter_updates(update: dict):
 
 
 async def main(argv=None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-label", default=None)
     ap.add_argument("--p1-dir", default=None, help="folder of Person 1's project (default: P1_DIR or analyse_population/)")
     ap.add_argument("--publish", action="store_true", help="also publish Person 1's export (needs your approval)")
-    ap.add_argument("--approve", choices=["ask", "deny"], default="ask")
+    ap.add_argument("--approve", choices=["ask", "deny", "web"], default="ask")
+    ap.add_argument("--approval-dir", type=Path, default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--session-id", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--no-generateur", action="store_true", help="skip the Générateur (no raw data / pyreadstat)")
     ap.add_argument("--scripted-demo", action="store_true", help="replay prepared choices: NO LLM is called")
+    ap.add_argument("--no-events", action="store_true", help="disable the optional JSONL event journal")
     args = ap.parse_args(argv)
 
     p1_dir = Path(args.p1_dir).resolve() if args.p1_dir else servers.default_p1_dir()
@@ -114,19 +176,30 @@ async def main(argv=None) -> int:
         models = model_names()
     print(f"\nRun analysé : {label} · chaîne : {' → '.join(a for a in AGENTS if a != 'generateur' or with_gen)}\n{RULE}")
 
+    started = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    sink = None if args.no_events else EventSink(label, servers.REPO_ROOT, session_id=args.session_id)
+    approver = (ask_in_terminal if args.approve == "ask" else deny_all if args.approve == "deny"
+                else web_approver(args.approval_dir or (servers.REPO_ROOT / "outputs" / "orchestration" / label / "approvals"), sink, p1_dir))
     ctx = Ctx(llms["supervisor"], sim_tools, ana_tools, label=label, p1_dir=p1_dir, repo_root=servers.REPO_ROOT,
               publish=args.publish, llms=llms, pop_tools=pop_tools,
-              approver=ask_in_terminal if args.approve == "ask" else deny_all,
+              approver=approver,
               token_issuer=lambda rid: servers.approve_via_cli(rid, p1_dir))
     graph = build_orchestrator(llms["supervisor"], make_runners(ctx))
-    started = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if sink:
+        sink.emit("session_start", mode="scripted_demo" if args.scripted_demo else "live", run_label=label,
+                  chain=[a for a in AGENTS if a != "generateur" or with_gen], models=models, publish=args.publish)
     final: dict = {}
     seen_trace = 0
-    async for update in graph.astream(initial_state(default_memory_text()), {"recursion_limit": 100}, stream_mode="updates"):
+    config = {"recursion_limit": 100}
+    if sink:
+        config["callbacks"] = [sink]
+    async for update in graph.astream(initial_state(default_memory_text()), config, stream_mode="updates"):
         for node, delta in _iter_updates(update):
             if not delta:
                 continue
             if node == "supervisor":
+                if sink and delta.get("_decision_event"):
+                    sink.emit("supervisor_decision", **delta["_decision_event"])
                 for line in (delta.get("trace") or [])[seen_trace:]:
                     print(f"[superviseur] {line}")
                 seen_trace = len(delta.get("trace") or [])
@@ -138,6 +211,10 @@ async def main(argv=None) -> int:
                 print(f"[{node}] message → superviseur : {h['status'].upper()} · {h['note']}\n{RULE}")
             final = {**final, **delta}
     print(f"Statut final : {final.get('status')}")
+    if sink:
+        for handoff in final.get("handoffs", []):
+            sink.emit("handoff", **handoff)
+        sink.emit("session_end", status=final.get("status", "incomplete"))
     out = servers.REPO_ROOT / "outputs" / "orchestration" / label
     out.mkdir(parents=True, exist_ok=True)
     log = out / f"session_{started.replace(':', '')}.md"

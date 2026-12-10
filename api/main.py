@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 import sys
+import json
+import datetime as dt
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -10,9 +12,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from api import ROOT
+from api.routers.project import router as project_router
+from api.routers.results import router as results_router
+from api.routers.sessions import router as sessions_router
 from src.orchestration.models import model_names
 
-ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title="Projet 49 · Transferts monétaires · Maroc", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +25,9 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+app.include_router(results_router)
+app.include_router(project_router)
+app.include_router(sessions_router)
 
 
 def _key_present() -> bool:
@@ -47,6 +55,34 @@ def _availability() -> dict[str, bool]:
     }
 
 
+def _last_quota_event() -> dict | None:
+    base = ROOT / "outputs" / "orchestration"
+    events = []
+    if not base.is_dir():
+        return None
+    for path in base.glob("*/*events_*.jsonl"):
+        try:
+            lines = path.read_bytes()[-262144:].decode("utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("event") == "quota_error":
+                events.append(row)
+    if not events:
+        return None
+    latest = max(events, key=lambda row: str(row.get("ts", "")))
+    wait = latest.get("retry_after_s")
+    reset = None
+    if isinstance(wait, (int, float)):
+        reset = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=max(0, wait))).isoformat().replace("+00:00", "Z")
+    return {"seen_at": latest.get("ts"), "model": latest.get("model"), "bucket": latest.get("bucket"),
+            "retry_after_s": wait, "reset_at": reset}
+
+
 @app.get("/api/health")
 def health() -> dict:
     """Return safe runtime diagnostics; never include environment or file contents."""
@@ -57,6 +93,7 @@ def health() -> dict:
         "key_present": _key_present(),
         "models": model_names(),
         "data_availability": _availability(),
+        "last_429": _last_quota_event(),
     }
 
 
