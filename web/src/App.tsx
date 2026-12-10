@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+const ResultsPage = lazy(() => import('./features/results/ResultsPage'));
+const ProjectPage = lazy(() => import('./features/project/ProjectPage'));
+const PipelinePage = lazy(() => import('./features/pipeline/PipelinePage'));
 
 type PageId = 'overview' | 'pipeline' | 'targeting' | 'groups' | 'sensitivities' | 'provenance' | 'tools' | 'memory' | 'reports' | 'documentation' | 'settings';
-type Health = { status: string; python_version: string; key_present: boolean; models: Record<string, string | null>; data_availability: Record<string, boolean> };
 
 const pageIds: PageId[] = ['overview', 'pipeline', 'targeting', 'groups', 'sensitivities', 'provenance', 'tools', 'memory', 'reports', 'documentation', 'settings'];
 const routeByPage: Record<PageId, string> = {
@@ -32,18 +35,21 @@ function App() {
   const [theme, setTheme] = useSavedValue('p49-theme', 'light');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [health, setHealth] = useState<Health | null>(null);
   const [apiOnline, setApiOnline] = useState(false);
+  const sessions = useQuery({queryKey:['sessions'],queryFn:async()=>{const response=await fetch('/api/sessions');if(!response.ok)throw new Error('API unavailable');return response.json() as Promise<{sessions:{id:string;run_label:string|null;mode:string;status:string;recorded_status?:string}[]}>},refetchInterval:2500});
+  const overview = useQuery({queryKey:['overview',basis],queryFn:async()=>{const response=await fetch(`/api/results/overview?basis=${encodeURIComponent(basis)}`);if(!response.ok)throw new Error('Results unavailable');return response.json() as Promise<{run_label:string|null;population_sha256:string|null}>}});
+  const runningSession = sessions.data?.sessions.find((row)=>row.status==='running');
+  const latestSession = sessions.data?.sessions[0];
+  const activeRun = latestSession?.run_label ?? overview.data?.run_label;
 
   const refreshHealth = useCallback(async () => {
     try {
       const response = await fetch('/api/health');
       if (!response.ok) throw new Error('API unavailable');
-      setHealth(await response.json() as Health);
+      await response.json();
       setApiOnline(true);
     } catch {
       setApiOnline(false);
-      setHealth(null);
     }
   }, []);
 
@@ -63,9 +69,17 @@ function App() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = i18n.language;
   }, [theme, i18n.language]);
+  useEffect(()=>{const updateTheme=(event:Event)=>{const value=(event as CustomEvent<string>).detail;if(value==='light'||value==='dark')setTheme(value)};window.addEventListener('p49-theme-change',updateTheme);return()=>window.removeEventListener('p49-theme-change',updateTheme)},[setTheme]);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('basis') !== basis) {
+      url.searchParams.set('basis', basis);
+      window.history.replaceState({}, '', url);
+    }
+  }, [basis]);
 
   const activePage = pageIds.find((id) => routeByPage[id] === location.pathname) ?? 'overview';
-  const pages = useMemo(() => pageIds.map((id) => ({ id, label: t(id) })), [t, i18n.language]);
+  const pages = useMemo(() => pageIds.map((id) => ({ id, label: t(id) })), [t]);
   const results = pages.filter((page) => page.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   const changeLanguage = () => {
     const next = i18n.language === 'fr' ? 'en' : 'fr';
@@ -90,7 +104,6 @@ function App() {
           {pages.map((page) => (
             <Link key={page.id} to={routeByPage[page.id]} className={`nav-link ${activePage === page.id ? 'active' : ''}`} aria-current={activePage === page.id ? 'page' : undefined}>
               <span className="nav-symbol" aria-hidden="true">{symbols[page.id]}</span><span>{page.label}</span>
-              {page.id !== 'overview' && <span className="nav-soon" aria-label={t('phase0Label')}>·</span>}
             </Link>
           ))}
         </nav>
@@ -98,24 +111,24 @@ function App() {
           <button className="search-trigger" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
             <span aria-hidden="true">⌕</span><span>{t('searchHint')}</span><kbd>Ctrl K</kbd>
           </button>
-          <div className="sidebar-footnote"><span className="status-dot" />{t('modeDemo')} <span>·</span> {t('phase0Label')}</div>
+          <div className="sidebar-footnote"><span className="status-dot" />{runningSession?.mode==='live'?t('modeLive'):t('modeDemo')} <span>·</span> {t('phaseReady')}</div>
         </div>
       </aside>
 
       <div className="main-column">
         <header className="topbar">
           <div className="topbar-left">
-            <span className="mode-chip"><span className="mode-icon">◉</span>{t('modeDemo')}</span>
+            <span className="mode-chip"><span className="mode-icon">◉</span>{runningSession?.mode==='live'?t('modeLive'):t('modeDemo')}</span>
             <label className="basis-control"><span>{t('basis')}</span>
               <select aria-label={t('basis')} value={basis} onChange={(event) => setBasis(event.target.value)}>
                 <option value="personne">{t('person')}</option><option value="ménage">{t('household')}</option>
               </select>
             </label>
-            <span className="run-chip"><span className="run-dot" />{t('run')}: {t('noRun')}</span>
+            <span className="run-chip" title={overview.data?.population_sha256??undefined}><span className="run-dot" />{t('run')}: {activeRun??t('noRun')}{overview.data?.population_sha256&&<small> · {overview.data.population_sha256.slice(0,12)}</small>}</span>
           </div>
           <div className="topbar-right">
             <span className={`api-status ${apiOnline ? 'online' : 'offline'}`}><span className="status-dot" />{apiOnline ? t('apiOnline') : t('apiOffline')}</span>
-            <span className="session-status"><span className="idle-mark">Ⅱ</span>{t('session')}: {t('idle')}</span>
+            <span className="session-status"><span className="idle-mark">Ⅱ</span>{t('session')}: {runningSession?.status??latestSession?.recorded_status??latestSession?.status??t('idle')}</span>
             <button className="icon-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`${t('theme')}: ${theme === 'dark' ? t('themeDark') : t('themeLight')}`} title={t('theme')}>
               {theme === 'dark' ? '☼' : '◐'}
             </button>
@@ -125,11 +138,14 @@ function App() {
 
         <main className="content-area">
           <div className="epistemic-banner"><span className="banner-glyph" aria-hidden="true">i</span><span>{t('notice')}</span><button onClick={() => void refreshHealth()} aria-label={t('refresh')} title={t('refresh')} className="banner-refresh">↻</button></div>
-          <Routes>
-            <Route path="/" element={<Overview t={t} health={health} />} />
-            {pageIds.filter((id) => id !== 'overview').map((id) => <Route key={id} path={routeByPage[id]} element={<FuturePage t={t} page={id} health={health} />} />)}
-            <Route path="*" element={<Overview t={t} health={health} />} />
-          </Routes>
+          <Suspense fallback={<div className="future-page" role="status">{t('loading')}</div>}><Routes>
+            <Route path="/" element={<ResultsPage page="overview" basis={basis} />} />
+            <Route path="/pipeline" element={<PipelinePage />} />
+            {(['targeting', 'groups', 'sensitivities'] as const).map((id) => <Route key={id} path={routeByPage[id]} element={<ResultsPage page={id} basis={basis} />} />)}
+            {(['provenance', 'tools', 'memory', 'reports', 'documentation'] as const).map((id) => <Route key={id} path={routeByPage[id]} element={<ProjectPage page={id} />} />)}
+            <Route path="/settings" element={<ProjectPage page="settings" />} />
+            <Route path="*" element={<ResultsPage page="overview" basis={basis} />} />
+          </Routes></Suspense>
         </main>
       </div>
 
@@ -146,23 +162,6 @@ function App() {
       </div>}
     </div>
   );
-}
-
-function Overview({ t, health }: { t: (key: string) => string; health: Health | null }) {
-  const available = health ? Object.values(health.data_availability).filter(Boolean).length : 0;
-  return <>
-    <div className="page-heading"><div><div className="eyebrow">{t('intro')}</div><h1>{t('welcome')}</h1><p>{t('phase0Body')}</p></div><span className="phase-badge">{t('phase0Label')}</span></div>
-    <div className="overview-grid">
-      <section className="feature-card card-primary"><div className="card-kicker"><span className="kicker-line" />{t('phase0')}</div><h2>{t('architectureTitle')}</h2><p>{t('architectureBody')}</p><div className="architecture-mini" aria-label="Flux de données"><span>Exports</span><b>→</b><span className="mini-node">Données</span><b>→</b><span>Interface</span></div></section>
-      <section className="feature-card card-status"><div className="card-kicker"><span className="kicker-dot" />{t('settings')}</div><div className="status-number">{health ? String(available).padStart(2, '0') : '—'}</div><div className="status-caption">{health ? t('available') : t('apiOffline')}</div><div className="card-divider" /><div className="key-indicator"><span className={`key-mark ${health?.key_present ? 'key-on' : ''}`} />{health?.key_present ? t('keyPresent') : t('keyAbsent')}</div>{health && <div className="python-version">Python {health.python_version}</div>}</section>
-      <section className="feature-card card-epistemic"><div className="epistemic-mark">↗</div><div><div className="card-kicker">{t('conditionalTitle')}</div><p>{t('conditionalBody')}</p></div></section>
-      <section className="phase-strip"><div><span className="phase-number">01</span><div><strong>{t('phase0Label')}</strong><small>{t('phase0Body')}</small></div></div><span className="phase-state"><i />{t('phaseReady')}</span></section>
-    </div>
-  </>;
-}
-
-function FuturePage({ t, page, health }: { t: (key: string) => string; page: PageId; health: Health | null }) {
-  return <div className="future-page"><div className="future-icon" aria-hidden="true">{symbols[page]}</div><div className="eyebrow">{t('phase0Label')}</div><h1>{t(page)}</h1><h2>{t('futureTitle')}</h2><p>{t('futureBody')}</p>{page === 'settings' && health && <div className="future-health">Python {health.python_version} · {health.key_present ? t('keyPresent') : t('keyAbsent')}</div>}</div>;
 }
 
 export default App;
