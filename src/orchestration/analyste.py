@@ -96,10 +96,13 @@ def build_analyste_graph(llm, tools, staged: Staged, *, approver: Approver | Non
         msg.content = _as_text(msg.content)  # plain text: some models mishandle lists of content blocks
         return msg
 
-    async def guarded_publish(tc: dict, args: dict) -> ToolMessage:
+    async def guarded_publish(tc: dict, args: dict, messages: list[BaseMessage]) -> ToolMessage:
         if not args.get("confirmed"):
             return await call(tc, args)       # preview only: his tool writes nothing without confirmed=true
-        request = {"tool": tc["name"], "args": {k: v for k, v in args.items() if k != "confirmation_token"}}
+        prior_metrics = next((m for m in reversed(messages) if isinstance(m, ToolMessage)
+                              and m.name == "ana_compute_metrics" and _is_ok(m)), None)
+        request = {"tool": tc["name"], "args": {k: v for k, v in args.items() if k != "confirmation_token"},
+                   "preview": _json(prior_metrics.content) if prior_metrics else None}
         verdict = approver(request) if approver else False
         approved = bool(await verdict) if asyncio.iscoroutine(verdict) else bool(verdict)
         if not approved:
@@ -133,7 +136,7 @@ def build_analyste_graph(llm, tools, staged: Staged, *, approver: Approver | Non
         out = []
         for tc in state["messages"][-1].tool_calls:
             args = {**tc["args"], **pins_for(tc["name"], staged)}
-            out.append(await (guarded_publish(tc, args) if tc["name"] == "ana_publish_metrics" else call(tc, args)))
+            out.append(await (guarded_publish(tc, args, state["messages"]) if tc["name"] == "ana_publish_metrics" else call(tc, args)))
         return {"messages": out}
 
     def bookkeep(state: AnaState) -> dict:

@@ -1,0 +1,186 @@
+{
+  "brand": "Projet 49",
+  "subtitle": "Transferts monétaires · Maroc",
+  "notice": "Résultats conditionnels aux données et aux hypothèses : ni estimations causales, ni prévisions.",
+  "modeDemo": "DÉMO",
+  "basis": "Base",
+  "person": "Personne",
+  "household": "Ménage",
+  "run": "Run",
+  "noRun": "Aucun run sélectionné",
+  "session": "Session",
+  "idle": "Au repos",
+  "apiOnline": "API locale connectée",
+  "apiOffline": "API locale indisponible",
+  "refresh": "Actualiser l'état",
+  "navigation": "Navigation",
+  "search": "Rechercher une vue…",
+  "searchHint": "Naviguer dans l'application",
+  "close": "Fermer",
+  "language": "Langue",
+  "theme": "Thème",
+  "themeLight": "Clair",
+  "themeDark": "Sombre",
+  "overview": "Vue d'ensemble",
+  "pipeline": "Pipeline",
+  "targeting": "Ciblage et coût",
+  "groups": "Sous-groupes",
+  "sensitivities": "Sensibilités",
+  "provenance": "Données et provenance",
+  "tools": "Agents et outils",
+  "memory": "Mémoire et messages",
+  "reports": "Rapports",
+  "documentation": "Documentation",
+  "settings": "Paramètres et santé",
+  "welcome": "Une lecture instrumentée des scénarios de transfert",
+  "intro": "Projet 49 · Maroc · ENCDM 2014",
+  "phase0": "Fondations de l'interface",
+  "phase0Body": "L'application locale est prête à accueillir les résultats publiés, les journaux de simulation et leur provenance.",
+  "phase0Label": "Phase 0 · Fondations",
+  "phaseReady": "Données locales",
+  "futureTitle": "Cette vue arrive dans une phase suivante",
+  "futureBody": "Le shell de navigation est en place. Les données et contrôles de cette vue seront ajoutés dans leur phase dédiée.",
+  "architectureTitle": "Un même socle de données",
+  "architectureBody": "Les indicateurs affichés par le web réutiliseront la couche de données du tableau Streamlit afin de garder les mêmes définitions et agrégations.",
+  "conditionalTitle": "Comment lire les résultats",
+  "conditionalBody": "Les valeurs décrivent des scénarios simulés sous des hypothèses explicites. Elles ne mesurent pas l'effet d'un programme réel et ne prédisent pas des résultats futurs.",
+  "available": "Fichiers détectés",
+  "notAvailable": "Fichiers absents",
+  "keyPresent": "Clé modèle détectée",
+  "keyAbsent": "Aucune clé modèle détectée",
+  "shortcut": "Ouvrir la recherche",
+  "commandPalette": "Palette de navigation"
+  ,"resultsEyebrow": "Résultats publiés"
+  ,"publishedResults": "Exports publiés"
+  ,"resultsDescription": "Comparaison des scénarios simulés, calculée à partir des exports de l'analyse."
+  ,"headlineIndicators": "Indicateurs principaux"
+  ,"povertyRate": "Taux de pauvreté"
+  ,"s3Finding": "Lecture du scénario S3"
+  ,"s3Arithmetic": "Hypothèse mécanique (D11), pas un constat de terrain : {{gap}} × {{share}} consommé ⇒ {{remaining}} du manque reste; réduction de l'écart par MAD : {{efficiency}}."
+  ,"mean": "Moyenne"
+  ,"origin": "origine"
+  ,"loading": "Chargement…"
+  ,"metric": "Indicateur"
+  ,"replications": "réplications"
+  ,"configStatus": "Statut des configurations"
+  ,"source": "Fichier source"
+  ,"dataUnavailable": "Données indisponibles"
+  ,"errorHelp": "Vérifiez la présence des exports analyse_population/resultats."
+  ,"targetingTable": "Indicateurs de ciblage et de coût"
+  ,"targetingDescription": "Moyenne des réplications; les intervalles min–max sont disponibles par scénario."
+  ,"scenario": "Scénario"
+  ,"dimension": "Dimension"
+  ,"urban_rural": "Milieu"
+  ,"region": "Région"
+  ,"household_size_group": "Taille du ménage"
+  ,"has_children": "Enfants"
+  ,"eligible_baseline": "Éligibilité initiale"
+  ,"poverty_headcount": "Taux de pauvreté"
+  ,"poverty_gap": "Écart de pauvreté"
+  ,"gini": "Indice de Gini"
+  ,"mean_equiv_consumption": "Consommation équivalente moyenne"
+  ,"recipients_count": "Bénéficiaires"
+  ,"coverage_eligible": "Couverture des éligibles"
+  ,"inclusion_error": "Erreur d'inclusion"
+  ,"exclusion_error": "Erreur d'exclusion"
+  ,"budget_utilization": "Part du budget utilisée"
+  ,"fiscal_cost_annual": "Coût fiscal annuel (MAD)"
+  ,"poverty_gap_reduction_per_mad": "Réduction de l'écart par MAD"
+  ,"s3BudgetNote": "S3 utilise une partie du budget par construction; comparez aussi la réduction de l'écart par MAD dépensé."
+  ,"hideSmallGroups": "Masquer les petits groupes"
+  ,"smallGroupRule": "Effectif faible : moins de 500 ménages non pondérés (D12). Les groupes restent disponibles."
+  ,"groupResults": "Résultats par sous-groupe"
+  ,"meanReplications": "Moyenne sur les réplications"
+  ,"subgroup": "Sous-groupe"
+  ,"postHocSensitivity": "Sensibilités post-hoc"
+  ,"variantComparison": "Comparaison des variantes"
+  ,"variantDescription": "Écarts par rapport au cas de base; les variantes disponibles ont trois réplications."
+  ,"bestScenario": "Scénario avec le plus faible écart de pauvreté"
+  ,"exportCsv": "Télécharger CSV"
+  ,"fullscreen": "Plein écran"
+  ,"S0": "aucun transfert"
+  ,"S1": "même somme"
+  ,"S2": "selon la taille"
+  ,"S3": "ciblage des pauvres"
+  ,"projectPageIntro": "Sources, journaux et documents du projet."
+  ,"searchDocs": "Rechercher dans les documents"
+  ,"selectDocument": "Choisissez un document"
+  ,"docEmpty": "Aucun document sélectionné."
+  ,"reportEmpty": "Aucun rapport sélectionné."
+  ,"memoryNote": "Messages D18 enregistrés entre les agents. Le superviseur consulte les derniers messages au début d'une session."
+  ,"writeAccess": "Écriture"
+  ,"readAccess": "Lecture"
+  ,"lineageNote": "Les empreintes de population sont vérifiées avant l'analyse; les fins de ligne CSV doivent rester intactes."
+  ,"runRegistry": "Registre des runs"
+  ,"pipelineLabel": "Orchestration multi-agents"
+  ,"pipelineDescription": "Rejouez les événements enregistrés et inspectez les hand-offs des agents."
+  ,"replayOnly": "Relecture des journaux"
+  ,"sessions": "Sessions"
+  ,"partialJournal": "Journal partiel · aucun flux d'événements enregistré"
+  ,"events": "événements"
+  ,"noSessions": "Aucune session enregistrée. Lancez une démo scriptée depuis PowerShell."
+  ,"pause": "Pause"
+  ,"play": "Lecture"
+  ,"speed": "Vitesse"
+  ,"selectSession": "Sélectionnez une session enregistrée."
+  ,"replayProgress": "Progression de la relecture"
+  ,"startDemo": "Lancer une démo scriptée"
+  ,"startLive": "Lancer une session live"
+  ,"latestEligibleRun": "Dernier run validé et reportable"
+  ,"publishSwitch": "Publier l'export des indicateurs"
+  ,"publishApprovalNote": "Toute écriture dans les exports de la Personne 1 attendra votre décision explicite."
+  ,"liveQuota": "Live : environ 15–20 requêtes ; quota gratuit autour de 20 par jour et par modèle."
+  ,"approvalRequired": "Décision humaine requise"
+  ,"approveExport": "Autoriser la publication ?"
+  ,"tool": "Outil"
+  ,"filesToWrite": "Fichiers à écrire"
+  ,"populationHash": "Population / empreinte"
+  ,"metricsSummary": "Paramètres de publication"
+  ,"denyWrite": "Refuser"
+  ,"allowWrite": "Autoriser l'écriture"
+  ,"approvalError": "La décision n'a pas pu être enregistrée."
+  ,"pipelineViews": "Vues du pipeline"
+  ,"graphView": "Graphe"
+  ,"gridView": "Grille"
+  ,"timelineView": "Chronologie"
+  ,"eventDetails": "Détail de l'événement"
+  ,"supervisor": "Superviseur"
+  ,"generateur": "Générateur"
+  ,"simulateur": "Simulateur"
+  ,"analyste": "Analyste"
+  ,"redacteur": "Rédacteur"
+  ,"status_pending": "En attente"
+  ,"status_running": "En cours"
+  ,"status_ok": "OK"
+  ,"status_failed": "Échec / refusé"
+  ,"downloadLog": "Télécharger le journal"
+  ,"cancelSession": "Annuler la session"
+  ,"cancelError": "La session n'a pas pu être annulée."
+  ,"downloadReport": "Télécharger Markdown"
+  ,"printReport": "Imprimer / PDF"
+  ,"modeLive": "LIVE"
+  ,"agent": "Agent"
+  ,"access": "Accès"
+  ,"calls": "Appels"
+  ,"successRate": "Taux de réussite"
+  ,"meanDuration": "Durée moyenne"
+  ,"showPoints": "Afficher les 10 réplications"
+  ,"hidePoints": "Masquer les réplications"
+  ,"replicationPoints": "Valeurs de chaque réplication"
+  ,"decisionRegister": "Registre des décisions"
+  ,"verifyHashes": "Vérifier les empreintes des petits fichiers"
+  ,"hashesVerified": "empreintes conformes"
+  ,"hashesMismatched": "empreintes différentes"
+  ,"hashManifestMissing": "Manifeste SHA256SUMS.txt absent; vérification indisponible."
+  ,"finalRuns": "Runs finaux documentés"
+  ,"confirmLive": "Cette session appellera Gemini et peut consommer le quota journalier. Continuer ?"
+  ,"startError": "Impossible de lancer la session."
+  ,"environment": "Environnement"
+  ,"models": "Modèles configurés"
+  ,"dataAvailability": "Disponibilité des données"
+  ,"archiveMemory": "Archiver la mémoire"
+  ,"confirmArchive": "Archiver le fichier memory.jsonl dans un fichier daté ?"
+  ,"memoryArchived": "Mémoire archivée."
+  ,"recordedTranscript": "Transcription de la session enregistrée"
+  ,"memoryFixtureNote": "Lecture seule : cette mémoire de démonstration est un extrait enregistré."
+}

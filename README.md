@@ -53,6 +53,40 @@ pip install -r analyse_population/requirements.txt   # tests et outils de la Per
 copy .env.example .env                           # puis renseigner GEMINI_API_KEY et GEMINI_MODEL (jamais commités)
 ```
 
+The web app includes read-only fixtures under `web/fixtures/` for the recorded scripted session, report, and memory hand-offs. They are used when local orchestration outputs are absent. The session transcript is from an older Markdown-only run, so it is shown as a transcript rather than a structured replay.
+
+## Interface web
+
+L'interface locale présente les résultats publiés, leur provenance, les documents du projet et les sessions d'orchestration. Elle démarre en français; le sélecteur permet de passer en anglais. L'API écoute uniquement sur `127.0.0.1` et n'expose jamais la clé Gemini.
+
+```powershell
+# Une fois les dépendances Python du projet installées
+pip install -r requirements-web.txt
+cd web
+npm install
+npm run build
+cd ..
+python tools/serve_web.py
+```
+
+Ouvrir `http://127.0.0.1:8000`. Pour le développement avec rechargement Vite :
+
+```powershell
+python tools/serve_web.py --dev
+```
+
+La page Pipeline lance d'abord une démo scriptée; le mode live demande une confirmation explicite et utilise le quota Gemini. L'option de publication ouvre une demande d'approbation avant toute écriture. Contrôles web :
+
+```powershell
+cd web
+npm run typecheck
+npm run lint
+npm test
+npm run build
+cd ..
+python -m pytest tests/web tests/orchestration/test_events.py -q
+```
+
 `.env` : `GEMINI_MODEL` (défaut) et, en option, `GEMINI_MODEL_SUPERVISOR`, `GEMINI_MODEL_SIMULATEUR`,
 `GEMINI_MODEL_ANALYSTE`, `GEMINI_MODEL_REDACTEUR` (quotas séparés).
 

@@ -1,0 +1,1 @@
+Rapport sur le run run_0005. Pauvreté (base personne : coef_indiv) : S0 5.03%, S1 3.65%, S2 3.53%, S3 5.03%. Écart de pauvreté : S0 0.0099, S3 0.0029. S3 utilise 48.8% du budget. Résultats conditionnels aux hypothèses, sans causalité ni prévision.

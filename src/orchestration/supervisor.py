@@ -147,13 +147,19 @@ def build_orchestrator(llm, runners: dict[str, Runner], *, max_steps: int = 10, 
         steps = state["steps"] + 1
         if choice not in allowed:
             invalid = state["invalid"] + 1
+            decision_event = {"allowed": allowed, "choice": choice, "reason": reason,
+                              "accepted": False, "refusal_count": invalid}
             what = "réponse sans appel Route" if choice is None else f"choix refusé : {choice!r}"
             trace = state["trace"] + [f"{what}. Autorisés : {allowed}"]
             if invalid >= max_invalid:
                 return {"invalid": invalid, "steps": steps, "trace": trace, "next": "FINISH",
-                        "status": "stopped_invalid_routes"}
-            return {"invalid": invalid, "steps": steps, "trace": trace, "next": "retry"}
-        return {"steps": steps, "next": choice, "trace": state["trace"] + [f"{choice} : {reason}".rstrip(" :")]}
+                        "status": "stopped_invalid_routes", "_decision_event": decision_event}
+            return {"invalid": invalid, "steps": steps, "trace": trace, "next": "retry",
+                    "_decision_event": decision_event}
+        decision_event = {"allowed": allowed, "choice": choice, "reason": reason,
+                          "accepted": True, "refusal_count": state["invalid"]}
+        return {"steps": steps, "next": choice, "trace": state["trace"] + [f"{choice} : {reason}".rstrip(" :")],
+                "_decision_event": decision_event}
 
     def route_after_supervisor(state: OrchState) -> str:
         return state["next"] if state["next"] in (*pipeline, "FINISH", "retry") else "FINISH"
